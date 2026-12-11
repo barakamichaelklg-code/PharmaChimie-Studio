@@ -1,0 +1,6 @@
+{
+  "name": "PharmaChimie Studio",
+  "description": "Simulateur interactif de chimie pharmaceutique et biochimie : galénique, préparation de solutions, analyse instrumentale (UV-Vis, CLHP, FTIR), dosage et pureté, titrage pH, enzymologie, métabolisme et pharmacocinétique.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

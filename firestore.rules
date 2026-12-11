@@ -1,0 +1,172 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global safety net: deny everything by default
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isAdmin() {
+      return isVerifiedUser()
+        && (
+          request.auth.token.email == 'barakamichaelklg@gmail.com'
+          || exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+        );
+    }
+
+    function isValidExperiment(data) {
+      return data.keys().hasAll([
+          'ownerId',
+          'module',
+          'title',
+          'summary',
+          'keyMetricLabel',
+          'keyMetricValue',
+          'statusText',
+          'timestamp',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId',
+          'module',
+          'title',
+          'summary',
+          'keyMetricLabel',
+          'keyMetricValue',
+          'statusText',
+          'timestamp',
+          'sheetSpreadsheetId',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.ownerId is string
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && data.module is string
+        && data.module in [
+          'titration',
+          'purity',
+          'solutions',
+          'instrumental',
+          'galenic',
+          'pk',
+          'kinetics',
+          'formulation',
+          'biochemistry'
+        ]
+        && data.title is string
+        && data.title.size() >= 1
+        && data.title.size() <= 140
+        && data.summary is string
+        && data.summary.size() >= 1
+        && data.summary.size() <= 280
+        && data.keyMetricLabel is string
+        && data.keyMetricLabel.size() >= 1
+        && data.keyMetricLabel.size() <= 40
+        && data.keyMetricValue is string
+        && data.keyMetricValue.size() >= 1
+        && data.keyMetricValue.size() <= 80
+        && data.statusText is string
+        && data.statusText.size() >= 1
+        && data.statusText.size() <= 80
+        && data.timestamp is string
+        && data.timestamp.size() >= 1
+        && data.timestamp.size() <= 40
+        && (!('sheetSpreadsheetId' in data) || (data.sheetSpreadsheetId is string && data.sheetSpreadsheetId.size() <= 128 && data.sheetSpreadsheetId.matches('^[a-zA-Z0-9_\\-]*$')))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAdminMember(data) {
+      return data.keys().hasAll(['email', 'role', 'grantedAt'])
+        && data.keys().hasOnly(['email', 'role', 'grantedAt'])
+        && data.email is string
+        && data.email.size() >= 3
+        && data.email.size() <= 160
+        && data.role == 'admin'
+        && data.grantedAt is timestamp;
+    }
+
+    match /admins/{uid} {
+      allow get: if isSignedIn()
+        && isValidId(uid)
+        && (request.auth.uid == uid || isAdmin());
+
+      allow list: if isAdmin();
+
+      allow create: if isAdmin()
+        && isValidId(uid)
+        && isValidAdminMember(incoming())
+        && incoming().grantedAt == request.time;
+
+      allow update: if isAdmin()
+        && isValidId(uid)
+        && isValidAdminMember(incoming())
+        && incoming().grantedAt == existing().grantedAt;
+
+      allow delete: if isAdmin()
+        && isValidId(uid)
+        && uid != request.auth.uid;
+    }
+
+    match /experiments/{experimentId} {
+      allow get: if isSignedIn()
+        && isValidId(experimentId)
+        && (existing().ownerId == request.auth.uid || isAdmin());
+
+      allow list: if isSignedIn()
+        && (resource.data.ownerId == request.auth.uid || isAdmin());
+
+      allow create: if isVerifiedUser()
+        && isValidId(experimentId)
+        && isValidExperiment(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedUser()
+        && isValidId(experimentId)
+        && existing().ownerId == request.auth.uid
+        && isValidExperiment(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().module == existing().module
+        && incoming().timestamp == existing().timestamp
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'title',
+          'summary',
+          'keyMetricLabel',
+          'keyMetricValue',
+          'statusText',
+          'sheetSpreadsheetId',
+          'updatedAt'
+        ]);
+
+      allow delete: if isVerifiedUser()
+        && isValidId(experimentId)
+        && (existing().ownerId == request.auth.uid || isAdmin());
+    }
+  }
+}
