@@ -10,6 +10,7 @@ import watermarkBgImg from './assets/images/pharma_3d_watermark_clean_1796125395
 import { AdminControlPanel } from './components/AdminControlPanel';
 import { AdminUnlockModal } from './components/AdminUnlockModal';
 import { BiochemistryModule } from './components/BiochemistryModule';
+import { ChartPaletteModal } from './components/ChartPaletteModal';
 import { FormulationModule } from './components/FormulationModule';
 import { GalenicCompoundingModule } from './components/GalenicCompoundingModule';
 import { GoogleSheetsPanel } from './components/GoogleSheetsPanel';
@@ -24,6 +25,7 @@ import { Sidebar } from './components/Sidebar';
 import { SolutionPrepModule } from './components/SolutionPrepModule';
 import { TitrationModule } from './components/TitrationModule';
 import { TopBar } from './components/TopBar';
+import { ChartPaletteProvider } from './context/ChartPaletteContext';
 import {
   authorizeGoogleWorkspace,
   clearAccessToken,
@@ -627,7 +629,8 @@ export default function App() {
   }
 
   return (
-    <div id="top" className="min-h-screen flex bg-[#070D0B] text-[#F1F7F4] relative">
+    <ChartPaletteProvider userScope={userStorageScope}>
+      <div id="top" className="min-h-screen flex bg-[#070D0B] text-[#F1F7F4] relative">
       {/* Dark-Adapted Enlarged 3D Scientific Watermark (Filigrane) */}
       <div
         aria-hidden="true"
@@ -916,6 +919,9 @@ export default function App() {
         onSubmit={(e) => void submitAdminUnlock(e)}
         onClose={() => setAdminUnlockOpen(false)}
       />
+
+      <ChartPaletteModal />
     </div>
+    </ChartPaletteProvider>
   );
 }

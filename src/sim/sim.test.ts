@@ -15,9 +15,12 @@ import { simulateStabilityKinetics } from './kinetics';
 import { evaluateFormulation, FORMULATION_PRESETS } from './formulation';
 import { formatNotebookCsv, SEED_NOTEBOOK_ENTRIES } from './storage';
 import {
+  assertValidCellRange,
+  assertValidSpreadsheetId,
   notebookEntriesToSheetRows,
   parseSheetRowsToNotebookEntries,
 } from '../services/googleSheets';
+import { resolveFirebaseConfig } from '../utils/firebaseConfig';
 import {
   EXPERIMENT_LIMITS,
   sanitizeExperimentId,
@@ -70,6 +73,14 @@ import {
   UV_PHARMA_PRESETS,
 } from './analyticalInstrumental';
 import { createAdminSecurityController } from '../server/adminSecurity';
+import {
+  CHART_PALETTE_PRESETS,
+  DEFAULT_CHART_PALETTE_SETTINGS,
+  getChartAxisTokens,
+  getChartContrastRatio,
+  normalizeHexColor,
+  sanitizeChartPaletteSettings,
+} from '../utils/chartPalette';
 
 test('titration solver yields pH ~ pKa at half-equivalence for weak acid', () => {
   const aspirin = getMoleculeById('aspirin');
@@ -1209,4 +1220,92 @@ test('all 9 simulation modules are preserved across validation, sheets parsing, 
   }
 });
 
+test('chart palette presets meet WCAG AA contrast on dark instrument canvas and sanitize invalid colors', () => {
+  // Every accessible preset curve role must achieve >= 4.5:1 contrast against #0A120F
+  for (const preset of CHART_PALETTE_PRESETS) {
+    for (const [role, hex] of Object.entries(preset.colors)) {
+      const ratio = getChartContrastRatio(hex, '#0A120F');
+      assert.ok(
+        ratio >= 4.5,
+        `Expected ${preset.id}.${role} (${hex}) contrast >= 4.5:1, got ${ratio}:1`
+      );
+    }
+  }
+
+  // High contrast preset must outperform standard contrast & brighten axis ticks
+  const stdAxis = getChartAxisTokens(false);
+  const hcAxis = getChartAxisTokens(true);
+  assert.ok(
+    getChartContrastRatio(hcAxis.tickFill, '#0A120F') >
+      getChartContrastRatio(stdAxis.tickFill, '#0A120F')
+  );
+
+  // Sanitization rejects malformed hex values and unknown presets cleanly
+  assert.equal(normalizeHexColor('javascript:alert(1)', '#2DD4BF'), '#2DD4BF');
+  assert.equal(normalizeHexColor('#56b4e9', '#2DD4BF'), '#56B4E9');
+
+  const sanitized = sanitizeChartPaletteSettings({
+    presetId: 'unknown_preset',
+    colors: {
+      primary: 'not-a-color',
+      secondary: '#facc15',
+    },
+    highContrastAxes: 'yes',
+    strokeBoostPx: 99,
+  });
+
+  assert.equal(sanitized.presetId, DEFAULT_CHART_PALETTE_SETTINGS.presetId);
+  assert.equal(sanitized.colors.primary, DEFAULT_CHART_PALETTE_SETTINGS.colors.primary);
+  assert.equal(sanitized.colors.secondary, '#FACC15');
+  assert.equal(sanitized.highContrastAxes, false);
+  assert.equal(sanitized.strokeBoostPx, 0);
+});
+
+test('resolveFirebaseConfig prioritizes VITE_FIREBASE_* env vars, falls back safely, and rejects missing/placeholder config', () => {
+  const fromEnvOnly = resolveFirebaseConfig({
+    env: {
+      VITE_FIREBASE_API_KEY: 'test-key-from-env',
+      VITE_FIREBASE_AUTH_DOMAIN: 'demo.firebaseapp.com',
+      VITE_FIREBASE_PROJECT_ID: 'demo-proj',
+      VITE_FIREBASE_APP_ID: '1:123:web:abc',
+      VITE_FIREBASE_FIRESTORE_DATABASE_ID: 'demo-db',
+    },
+    localConfig: null,
+  });
+  assert.equal(fromEnvOnly.apiKey, 'test-key-from-env');
+  assert.equal(fromEnvOnly.firestoreDatabaseId, 'demo-db');
+
+  const envOverridesLocal = resolveFirebaseConfig({
+    env: {
+      VITE_FIREBASE_API_KEY: 'env-override-key',
+    },
+    localConfig: {
+      apiKey: 'local-key',
+      authDomain: 'local.firebaseapp.com',
+      projectId: 'local-proj',
+      appId: '1:999:web:xyz',
+    },
+  });
+  assert.equal(envOverridesLocal.apiKey, 'env-override-key');
+  assert.equal(envOverridesLocal.projectId, 'local-proj');
+
+  assert.throws(() =>
+    resolveFirebaseConfig({
+      env: {
+        VITE_FIREBASE_API_KEY: 'MY_FIREBASE_API_KEY',
+      },
+      localConfig: null,
+    })
+  );
+});
+
+test('Google Sheets validators reject path traversal IDs and malformed A1 cell ranges', () => {
+  assert.equal(assertValidSpreadsheetId('sheet_123-ABC'), 'sheet_123-ABC');
+  assert.throws(() => assertValidSpreadsheetId('../etc/passwd'));
+  assert.throws(() => assertValidSpreadsheetId('abc?fields=all'));
+
+  assert.equal(assertValidCellRange('a1:g100'), 'A1:G100');
+  assert.throws(() => assertValidCellRange('A1:G100?alt=json'));
+  assert.throws(() => assertValidCellRange('=IMPORTXML()'));
+});
 

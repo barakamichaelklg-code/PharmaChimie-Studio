@@ -10,6 +10,7 @@ import {
   HeartPulse,
   Layers,
   Microscope,
+  Palette,
   Plus,
   Trash2,
 } from 'lucide-react';
@@ -26,6 +27,7 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
+import { useChartPalette } from '../context/ChartPaletteContext';
 import {
   AMINO_ACIDS_20,
   type AminoAcidSpec,
@@ -169,6 +171,7 @@ export function BiochemistryModule({
   const [profVal2, setProfVal2] = useState('6.5');
   const [profVal3, setProfVal3] = useState('38.5');
   const [profVal4, setProfVal4] = useState('37');
+  const { colors, axis, strokeWidth, openModal: openPaletteModal } = useChartPalette();
 
   const allEnzymes = useMemo(() => [...customEnzymes, ...ENZYME_PRESETS], [customEnzymes]);
   const allAminoAcids = useMemo(() => [...customAminoAcids, ...AMINO_ACIDS_20], [customAminoAcids]);
@@ -1438,6 +1441,15 @@ export function BiochemistryModule({
                 {input.topic === 'physio_buffer' && bloodGas.compensationNote}
               </p>
             </div>
+            <button
+              type="button"
+              onClick={openPaletteModal}
+              title="Personnaliser les couleurs des graphiques"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-[#C5D6CF] hover:text-[#F1F7F4] bg-[#0A120F] border border-[#1D2F28] hover:border-[#2E4B3F] rounded-xl cursor-pointer whitespace-nowrap shrink-0"
+            >
+              <Palette className="w-3.5 h-3.5 text-[#2DD4BF]" aria-hidden={true} />
+              <span>Couleurs des courbes</span>
+            </button>
           </div>
 
           {/* 1. ENZYMOLOGY VISUALIZATION + COENZYMES */}
@@ -1471,42 +1483,42 @@ export function BiochemistryModule({
                 <ResponsiveContainer width="100%" height="100%">
                   {enzPlotMode === 'mm' ? (
                     <LineChart data={enz.curve} margin={{ top: 10, right: 16, left: 0, bottom: 10 }}>
-                      <CartesianGrid stroke="#1D2F28" strokeDasharray="3 3" />
-                      <XAxis dataKey="s" stroke="#8FA89F" tick={{ fontSize: 11, fill: '#8FA89F' }} label={{ value: '[S] (mmol/L)', position: 'insideBottom', offset: -4, fill: '#8FA89F', fontSize: 11 }} />
-                      <YAxis stroke="#8FA89F" tick={{ fontSize: 11, fill: '#8FA89F' }} label={{ value: 'v₀ (µmol/min)', angle: -90, position: 'insideLeft', fill: '#8FA89F', fontSize: 11 }} />
+                      <CartesianGrid stroke={axis.gridStroke} strokeDasharray="3 3" />
+                      <XAxis dataKey="s" stroke={axis.axisStroke} tick={{ fontSize: 11, fill: axis.tickFill }} label={{ value: '[S] (mmol/L)', position: 'insideBottom', offset: -4, fill: axis.tickFill, fontSize: 11 }} />
+                      <YAxis stroke={axis.axisStroke} tick={{ fontSize: 11, fill: axis.tickFill }} label={{ value: 'v₀ (µmol/min)', angle: -90, position: 'insideLeft', fill: axis.tickFill, fontSize: 11 }} />
                       <Tooltip contentStyle={DARK_TOOLTIP_STYLE} />
                       <Legend wrapperStyle={{ fontSize: '12px' }} />
-                      <Line type="monotone" dataKey="vBasal" name="Sans inhibiteur" stroke="#38BDF8" strokeWidth={2} dot={false} />
-                      <Line type="monotone" dataKey="vInhibited" name="Courbe simulée" stroke="#2DD4BF" strokeWidth={2.5} dot={false} />
+                      <Line type="monotone" dataKey="vBasal" name="Sans inhibiteur" stroke={colors.secondary} strokeWidth={strokeWidth(2)} dot={false} />
+                      <Line type="monotone" dataKey="vInhibited" name="Courbe simulée" stroke={colors.primary} strokeWidth={strokeWidth(2.5)} dot={false} />
                     </LineChart>
                   ) : enzPlotMode === 'lb' ? (
                     <LineChart data={enz.lbCurve} margin={{ top: 10, right: 16, left: 0, bottom: 10 }}>
-                      <CartesianGrid stroke="#1D2F28" strokeDasharray="3 3" />
-                      <XAxis dataKey="invS" stroke="#8FA89F" tick={{ fontSize: 11, fill: '#8FA89F' }} label={{ value: '1 / [S] (mM⁻¹)', position: 'insideBottom', offset: -4, fill: '#8FA89F', fontSize: 11 }} />
-                      <YAxis stroke="#8FA89F" tick={{ fontSize: 11, fill: '#8FA89F' }} label={{ value: '1 / v₀', angle: -90, position: 'insideLeft', fill: '#8FA89F', fontSize: 11 }} />
+                      <CartesianGrid stroke={axis.gridStroke} strokeDasharray="3 3" />
+                      <XAxis dataKey="invS" stroke={axis.axisStroke} tick={{ fontSize: 11, fill: axis.tickFill }} label={{ value: '1 / [S] (mM⁻¹)', position: 'insideBottom', offset: -4, fill: axis.tickFill, fontSize: 11 }} />
+                      <YAxis stroke={axis.axisStroke} tick={{ fontSize: 11, fill: axis.tickFill }} label={{ value: '1 / v₀', angle: -90, position: 'insideLeft', fill: axis.tickFill, fontSize: 11 }} />
                       <Tooltip contentStyle={DARK_TOOLTIP_STYLE} />
                       <Legend wrapperStyle={{ fontSize: '12px' }} />
-                      <Line type="monotone" dataKey="invVBasal" name="Basal (1/v₀)" stroke="#38BDF8" strokeWidth={2} />
-                      <Line type="monotone" dataKey="invVInhibited" name="Inhibé (1/v₀)" stroke="#2DD4BF" strokeWidth={2.5} />
+                      <Line type="monotone" dataKey="invVBasal" name="Basal (1/v₀)" stroke={colors.secondary} strokeWidth={strokeWidth(2)} />
+                      <Line type="monotone" dataKey="invVInhibited" name="Inhibé (1/v₀)" stroke={colors.primary} strokeWidth={strokeWidth(2.5)} />
                     </LineChart>
                   ) : enzPlotMode === 'eh' ? (
                     <LineChart data={enz.ehCurve} margin={{ top: 10, right: 16, left: 0, bottom: 10 }}>
-                      <CartesianGrid stroke="#1D2F28" strokeDasharray="3 3" />
-                      <XAxis dataKey="vOverS" stroke="#8FA89F" tick={{ fontSize: 11, fill: '#8FA89F' }} label={{ value: 'v₀ / [S]', position: 'insideBottom', offset: -4, fill: '#8FA89F', fontSize: 11 }} />
-                      <YAxis stroke="#8FA89F" tick={{ fontSize: 11, fill: '#8FA89F' }} label={{ value: 'v₀ (µmol/min)', angle: -90, position: 'insideLeft', fill: '#8FA89F', fontSize: 11 }} />
+                      <CartesianGrid stroke={axis.gridStroke} strokeDasharray="3 3" />
+                      <XAxis dataKey="vOverS" stroke={axis.axisStroke} tick={{ fontSize: 11, fill: axis.tickFill }} label={{ value: 'v₀ / [S]', position: 'insideBottom', offset: -4, fill: axis.tickFill, fontSize: 11 }} />
+                      <YAxis stroke={axis.axisStroke} tick={{ fontSize: 11, fill: axis.tickFill }} label={{ value: 'v₀ (µmol/min)', angle: -90, position: 'insideLeft', fill: axis.tickFill, fontSize: 11 }} />
                       <Tooltip contentStyle={DARK_TOOLTIP_STYLE} />
                       <Legend wrapperStyle={{ fontSize: '12px' }} />
-                      <Line type="monotone" dataKey="vBasal" name="Basal (Eadie-Hofstee)" stroke="#38BDF8" strokeWidth={2} />
-                      <Line type="monotone" dataKey="vInhibited" name="Inhibé (pente = −Km app)" stroke="#2DD4BF" strokeWidth={2.5} />
+                      <Line type="monotone" dataKey="vBasal" name="Basal (Eadie-Hofstee)" stroke={colors.secondary} strokeWidth={strokeWidth(2)} />
+                      <Line type="monotone" dataKey="vInhibited" name="Inhibé (pente = −Km app)" stroke={colors.primary} strokeWidth={strokeWidth(2.5)} />
                     </LineChart>
                   ) : (
                     <LineChart data={enz.tempPhCurve} margin={{ top: 10, right: 16, left: 0, bottom: 10 }}>
-                      <CartesianGrid stroke="#1D2F28" strokeDasharray="3 3" />
-                      <XAxis dataKey="tempC" stroke="#8FA89F" tick={{ fontSize: 11, fill: '#8FA89F' }} label={{ value: 'Température (°C)', position: 'insideBottom', offset: -4, fill: '#8FA89F', fontSize: 11 }} />
-                      <YAxis stroke="#8FA89F" tick={{ fontSize: 11, fill: '#8FA89F' }} label={{ value: 'Activité relative (%)', angle: -90, position: 'insideLeft', fill: '#8FA89F', fontSize: 11 }} />
+                      <CartesianGrid stroke={axis.gridStroke} strokeDasharray="3 3" />
+                      <XAxis dataKey="tempC" stroke={axis.axisStroke} tick={{ fontSize: 11, fill: axis.tickFill }} label={{ value: 'Température (°C)', position: 'insideBottom', offset: -4, fill: axis.tickFill, fontSize: 11 }} />
+                      <YAxis stroke={axis.axisStroke} tick={{ fontSize: 11, fill: axis.tickFill }} label={{ value: 'Activité relative (%)', angle: -90, position: 'insideLeft', fill: axis.tickFill, fontSize: 11 }} />
                       <Tooltip contentStyle={DARK_TOOLTIP_STYLE} />
-                      <ReferenceLine x={input.enzymeTempC ?? 37} stroke="#FBBF24" strokeDasharray="3 3" />
-                      <Line type="monotone" dataKey="relActivityPct" name="Arrhenius puis dénaturation thermique" stroke="#A3E635" strokeWidth={2.5} dot={false} />
+                      <ReferenceLine x={input.enzymeTempC ?? 37} stroke={colors.marker} strokeDasharray="3 3" />
+                      <Line type="monotone" dataKey="relActivityPct" name="Arrhenius puis dénaturation thermique" stroke={colors.tertiary} strokeWidth={strokeWidth(2.5)} dot={false} />
                     </LineChart>
                   )}
                 </ResponsiveContainer>
@@ -1538,13 +1550,13 @@ export function BiochemistryModule({
               <div className="h-[260px] w-full">
                 <ResponsiveContainer width="100%" height="100%">
                   <LineChart data={aaState.chargeCurve} margin={{ top: 10, right: 16, left: 0, bottom: 10 }}>
-                    <CartesianGrid stroke="#1D2F28" strokeDasharray="3 3" />
-                    <XAxis dataKey="ph" stroke="#8FA89F" tick={{ fontSize: 11, fill: '#8FA89F' }} label={{ value: 'pH', position: 'insideBottom', offset: -4, fill: '#8FA89F', fontSize: 11 }} />
-                    <YAxis stroke="#8FA89F" domain={[-2.2, 2.2]} tick={{ fontSize: 11, fill: '#8FA89F' }} label={{ value: 'Charge nette Z', angle: -90, position: 'insideLeft', fill: '#8FA89F', fontSize: 11 }} />
+                    <CartesianGrid stroke={axis.gridStroke} strokeDasharray="3 3" />
+                    <XAxis dataKey="ph" stroke={axis.axisStroke} tick={{ fontSize: 11, fill: axis.tickFill }} label={{ value: 'pH', position: 'insideBottom', offset: -4, fill: axis.tickFill, fontSize: 11 }} />
+                    <YAxis stroke={axis.axisStroke} domain={[-2.2, 2.2]} tick={{ fontSize: 11, fill: axis.tickFill }} label={{ value: 'Charge nette Z', angle: -90, position: 'insideLeft', fill: axis.tickFill, fontSize: 11 }} />
                     <Tooltip contentStyle={DARK_TOOLTIP_STYLE} />
-                    <ReferenceLine y={0} stroke="#6E877E" strokeDasharray="4 4" />
-                    <ReferenceLine x={Number(input.aaPh.toFixed(1))} stroke="#FBBF24" strokeDasharray="3 3" />
-                    <Line type="monotone" dataKey="charge" name="Charge nette Z" stroke="#2DD4BF" strokeWidth={2.5} dot={false} />
+                    <ReferenceLine y={0} stroke={axis.axisStroke} strokeDasharray="4 4" />
+                    <ReferenceLine x={Number(input.aaPh.toFixed(1))} stroke={colors.marker} strokeDasharray="3 3" />
+                    <Line type="monotone" dataKey="charge" name="Charge nette Z" stroke={colors.primary} strokeWidth={strokeWidth(2.5)} dot={false} />
                   </LineChart>
                 </ResponsiveContainer>
               </div>
@@ -1617,14 +1629,14 @@ export function BiochemistryModule({
                 <div className="h-[270px] w-full">
                   <ResponsiveContainer width="100%" height="100%">
                     <LineChart data={hb.curve} margin={{ top: 10, right: 16, left: 0, bottom: 10 }}>
-                      <CartesianGrid stroke="#1D2F28" strokeDasharray="3 3" />
-                      <XAxis dataKey="po2" stroke="#8FA89F" tick={{ fontSize: 11, fill: '#8FA89F' }} label={{ value: 'pO₂ (mmHg)', position: 'insideBottom', offset: -4, fill: '#8FA89F', fontSize: 11 }} />
-                      <YAxis stroke="#8FA89F" domain={[0, 100]} tick={{ fontSize: 11, fill: '#8FA89F' }} label={{ value: 'Saturation Y (%)', angle: -90, position: 'insideLeft', fill: '#8FA89F', fontSize: 11 }} />
+                      <CartesianGrid stroke={axis.gridStroke} strokeDasharray="3 3" />
+                      <XAxis dataKey="po2" stroke={axis.axisStroke} tick={{ fontSize: 11, fill: axis.tickFill }} label={{ value: 'pO₂ (mmHg)', position: 'insideBottom', offset: -4, fill: axis.tickFill, fontSize: 11 }} />
+                      <YAxis stroke={axis.axisStroke} domain={[0, 100]} tick={{ fontSize: 11, fill: axis.tickFill }} label={{ value: 'Saturation Y (%)', angle: -90, position: 'insideLeft', fill: axis.tickFill, fontSize: 11 }} />
                       <Tooltip contentStyle={DARK_TOOLTIP_STYLE} />
                       <Legend wrapperStyle={{ fontSize: '12px' }} />
-                      <Line type="monotone" dataKey="myoglobin" name="Myoglobine (n=1)" stroke="#A3E635" strokeWidth={2} dot={false} />
-                      <Line type="monotone" dataKey="hbBasal" name="HbA basale" stroke="#38BDF8" strokeDasharray="4 4" strokeWidth={2} dot={false} />
-                      <Line type="monotone" dataKey="hbCurrent" name={`${hb.variant} simulée`} stroke="#2DD4BF" strokeWidth={2.5} dot={false} />
+                      <Line type="monotone" dataKey="myoglobin" name="Myoglobine (n=1)" stroke={colors.tertiary} strokeWidth={strokeWidth(2)} dot={false} />
+                      <Line type="monotone" dataKey="hbBasal" name="HbA basale" stroke={colors.secondary} strokeDasharray="4 4" strokeWidth={strokeWidth(2)} dot={false} />
+                      <Line type="monotone" dataKey="hbCurrent" name={`${hb.variant} simulée`} stroke={colors.primary} strokeWidth={strokeWidth(2.5)} dot={false} />
                     </LineChart>
                   </ResponsiveContainer>
                 </div>
@@ -1634,14 +1646,14 @@ export function BiochemistryModule({
                 <div className="h-[270px] w-full">
                   <ResponsiveContainer width="100%" height="100%">
                     <LineChart data={hb.hillPlot} margin={{ top: 10, right: 16, left: 0, bottom: 10 }}>
-                      <CartesianGrid stroke="#1D2F28" strokeDasharray="3 3" />
-                      <XAxis dataKey="logPo2" stroke="#8FA89F" tick={{ fontSize: 11, fill: '#8FA89F' }} label={{ value: 'log₁₀(pO₂)', position: 'insideBottom', offset: -4, fill: '#8FA89F', fontSize: 11 }} />
-                      <YAxis stroke="#8FA89F" tick={{ fontSize: 11, fill: '#8FA89F' }} label={{ value: 'log₁₀[Y/(1−Y)]', angle: -90, position: 'insideLeft', fill: '#8FA89F', fontSize: 11 }} />
+                      <CartesianGrid stroke={axis.gridStroke} strokeDasharray="3 3" />
+                      <XAxis dataKey="logPo2" stroke={axis.axisStroke} tick={{ fontSize: 11, fill: axis.tickFill }} label={{ value: 'log₁₀(pO₂)', position: 'insideBottom', offset: -4, fill: axis.tickFill, fontSize: 11 }} />
+                      <YAxis stroke={axis.axisStroke} tick={{ fontSize: 11, fill: axis.tickFill }} label={{ value: 'log₁₀[Y/(1−Y)]', angle: -90, position: 'insideLeft', fill: axis.tickFill, fontSize: 11 }} />
                       <Tooltip contentStyle={DARK_TOOLTIP_STYLE} />
                       <Legend wrapperStyle={{ fontSize: '12px' }} />
-                      <ReferenceLine y={0} stroke="#6E877E" strokeDasharray="4 4" />
-                      <Line type="monotone" dataKey="logRatioMb" name="Myoglobine (pente n=1)" stroke="#A3E635" strokeWidth={2} />
-                      <Line type="monotone" dataKey="logRatioHb" name={`${hb.variant} (pente nH=${hb.hillN})`} stroke="#2DD4BF" strokeWidth={2.5} />
+                      <ReferenceLine y={0} stroke={axis.axisStroke} strokeDasharray="4 4" />
+                      <Line type="monotone" dataKey="logRatioMb" name="Myoglobine (pente n=1)" stroke={colors.tertiary} strokeWidth={strokeWidth(2)} />
+                      <Line type="monotone" dataKey="logRatioHb" name={`${hb.variant} (pente nH=${hb.hillN})`} stroke={colors.primary} strokeWidth={strokeWidth(2.5)} />
                     </LineChart>
                   </ResponsiveContainer>
                 </div>
@@ -1719,14 +1731,14 @@ export function BiochemistryModule({
               <div className="h-[270px] w-full">
                 <ResponsiveContainer width="100%" height="100%">
                   <LineChart data={carbRes.mutarotationCurve} margin={{ top: 10, right: 16, left: 0, bottom: 10 }}>
-                    <CartesianGrid stroke="#1D2F28" strokeDasharray="3 3" />
-                    <XAxis dataKey="timeMin" stroke="#8FA89F" tick={{ fontSize: 11, fill: '#8FA89F' }} label={{ value: 'Temps (min)', position: 'insideBottom', offset: -4, fill: '#8FA89F', fontSize: 11 }} />
-                    <YAxis stroke="#8FA89F" tick={{ fontSize: 11, fill: '#8FA89F' }} label={{ value: '[α]D (°)', angle: -90, position: 'insideLeft', fill: '#8FA89F', fontSize: 11 }} />
+                    <CartesianGrid stroke={axis.gridStroke} strokeDasharray="3 3" />
+                    <XAxis dataKey="timeMin" stroke={axis.axisStroke} tick={{ fontSize: 11, fill: axis.tickFill }} label={{ value: 'Temps (min)', position: 'insideBottom', offset: -4, fill: axis.tickFill, fontSize: 11 }} />
+                    <YAxis stroke={axis.axisStroke} tick={{ fontSize: 11, fill: axis.tickFill }} label={{ value: '[α]D (°)', angle: -90, position: 'insideLeft', fill: axis.tickFill, fontSize: 11 }} />
                     <Tooltip contentStyle={DARK_TOOLTIP_STYLE} />
                     <Legend wrapperStyle={{ fontSize: '12px' }} />
-                    <ReferenceLine x={input.carbTimeMin ?? 30} stroke="#FBBF24" strokeDasharray="3 3" />
-                    <Line type="monotone" dataKey="fromAlphaDeg" name="Départ anomère α pur" stroke="#2DD4BF" strokeWidth={2.5} dot={false} />
-                    <Line type="monotone" dataKey="fromBetaDeg" name="Départ anomère β pur" stroke="#38BDF8" strokeWidth={2} dot={false} />
+                    <ReferenceLine x={input.carbTimeMin ?? 30} stroke={colors.marker} strokeDasharray="3 3" />
+                    <Line type="monotone" dataKey="fromAlphaDeg" name="Départ anomère α pur" stroke={colors.primary} strokeWidth={strokeWidth(2.5)} dot={false} />
+                    <Line type="monotone" dataKey="fromBetaDeg" name="Départ anomère β pur" stroke={colors.secondary} strokeWidth={strokeWidth(2)} dot={false} />
                   </LineChart>
                 </ResponsiveContainer>
               </div>
@@ -1753,12 +1765,12 @@ export function BiochemistryModule({
               <div className="h-[260px] w-full">
                 <ResponsiveContainer width="100%" height="100%">
                   <LineChart data={lipids.thermalCurve} margin={{ top: 10, right: 16, left: 0, bottom: 10 }}>
-                    <CartesianGrid stroke="#1D2F28" strokeDasharray="3 3" />
-                    <XAxis dataKey="temp" stroke="#8FA89F" tick={{ fontSize: 11, fill: '#8FA89F' }} label={{ value: 'Température (°C)', position: 'insideBottom', offset: -4, fill: '#8FA89F', fontSize: 11 }} />
-                    <YAxis stroke="#8FA89F" domain={[0, 100]} tick={{ fontSize: 11, fill: '#8FA89F' }} label={{ value: 'Fluidité (%)', angle: -90, position: 'insideLeft', fill: '#8FA89F', fontSize: 11 }} />
+                    <CartesianGrid stroke={axis.gridStroke} strokeDasharray="3 3" />
+                    <XAxis dataKey="temp" stroke={axis.axisStroke} tick={{ fontSize: 11, fill: axis.tickFill }} label={{ value: 'Température (°C)', position: 'insideBottom', offset: -4, fill: axis.tickFill, fontSize: 11 }} />
+                    <YAxis stroke={axis.axisStroke} domain={[0, 100]} tick={{ fontSize: 11, fill: axis.tickFill }} label={{ value: 'Fluidité (%)', angle: -90, position: 'insideLeft', fill: axis.tickFill, fontSize: 11 }} />
                     <Tooltip contentStyle={DARK_TOOLTIP_STYLE} />
-                    <ReferenceLine x={input.membraneTempC} stroke="#FBBF24" strokeDasharray="3 3" />
-                    <Line type="monotone" dataKey="fluidity" name="Fluidité bicouche (%)" stroke="#2DD4BF" strokeWidth={2.5} dot={false} />
+                    <ReferenceLine x={input.membraneTempC} stroke={colors.marker} strokeDasharray="3 3" />
+                    <Line type="monotone" dataKey="fluidity" name="Fluidité bicouche (%)" stroke={colors.primary} strokeWidth={strokeWidth(2.5)} dot={false} />
                   </LineChart>
                 </ResponsiveContainer>
               </div>
@@ -1812,11 +1824,11 @@ export function BiochemistryModule({
               <div className="h-[240px] w-full">
                 <ResponsiveContainer width="100%" height="100%">
                   <BarChart data={bio.breakdownChart} margin={{ top: 10, right: 16, left: 0, bottom: 10 }}>
-                    <CartesianGrid stroke="#1D2F28" strokeDasharray="3 3" />
-                    <XAxis dataKey="source" stroke="#8FA89F" tick={{ fontSize: 11, fill: '#8FA89F' }} />
-                    <YAxis stroke="#8FA89F" tick={{ fontSize: 11, fill: '#8FA89F' }} />
+                    <CartesianGrid stroke={axis.gridStroke} strokeDasharray="3 3" />
+                    <XAxis dataKey="source" stroke={axis.axisStroke} tick={{ fontSize: 11, fill: axis.tickFill }} />
+                    <YAxis stroke={axis.axisStroke} tick={{ fontSize: 11, fill: axis.tickFill }} />
                     <Tooltip contentStyle={DARK_TOOLTIP_STYLE} />
-                    <Bar dataKey="atp" name="Équivalents ATP" fill="#16B384" radius={[8, 8, 0, 0]} />
+                    <Bar dataKey="atp" name="Équivalents ATP" fill={colors.primary} radius={[8, 8, 0, 0]} />
                   </BarChart>
                 </ResponsiveContainer>
               </div>
@@ -1906,15 +1918,15 @@ export function BiochemistryModule({
               <div className="h-[270px] w-full">
                 <ResponsiveContainer width="100%" height="100%">
                   <LineChart data={bloodGas.davenportCurve} margin={{ top: 10, right: 16, left: 0, bottom: 10 }}>
-                    <CartesianGrid stroke="#1D2F28" strokeDasharray="3 3" />
-                    <XAxis dataKey="ph" stroke="#8FA89F" tick={{ fontSize: 11, fill: '#8FA89F' }} label={{ value: 'pH sanguin', position: 'insideBottom', offset: -4, fill: '#8FA89F', fontSize: 11 }} />
-                    <YAxis stroke="#8FA89F" domain={[0, 60]} tick={{ fontSize: 11, fill: '#8FA89F' }} label={{ value: '[HCO₃⁻] (mmol/L)', angle: -90, position: 'insideLeft', fill: '#8FA89F', fontSize: 11 }} />
+                    <CartesianGrid stroke={axis.gridStroke} strokeDasharray="3 3" />
+                    <XAxis dataKey="ph" stroke={axis.axisStroke} tick={{ fontSize: 11, fill: axis.tickFill }} label={{ value: 'pH sanguin', position: 'insideBottom', offset: -4, fill: axis.tickFill, fontSize: 11 }} />
+                    <YAxis stroke={axis.axisStroke} domain={[0, 60]} tick={{ fontSize: 11, fill: axis.tickFill }} label={{ value: '[HCO₃⁻] (mmol/L)', angle: -90, position: 'insideLeft', fill: axis.tickFill, fontSize: 11 }} />
                     <Tooltip contentStyle={DARK_TOOLTIP_STYLE} />
                     <Legend wrapperStyle={{ fontSize: '12px' }} />
-                    <ReferenceLine x={7.35} stroke="#235C48" strokeDasharray="3 3" />
-                    <ReferenceLine x={7.45} stroke="#235C48" strokeDasharray="3 3" />
-                    <Line type="monotone" dataKey="hco3NormalPco2" name="Isobare normale pCO₂ = 40 mmHg" stroke="#38BDF8" strokeDasharray="4 4" strokeWidth={2} dot={false} />
-                    <Line type="monotone" dataKey="hco3CurrentPco2" name={`Isobare simulée pCO₂ = ${input.pco2MmHg} mmHg`} stroke="#2DD4BF" strokeWidth={2.5} dot={false} />
+                    <ReferenceLine x={7.35} stroke={colors.tertiary} strokeDasharray="3 3" />
+                    <ReferenceLine x={7.45} stroke={colors.tertiary} strokeDasharray="3 3" />
+                    <Line type="monotone" dataKey="hco3NormalPco2" name="Isobare normale pCO₂ = 40 mmHg" stroke={colors.secondary} strokeDasharray="4 4" strokeWidth={strokeWidth(2)} dot={false} />
+                    <Line type="monotone" dataKey="hco3CurrentPco2" name={`Isobare simulée pCO₂ = ${input.pco2MmHg} mmHg`} stroke={colors.primary} strokeWidth={strokeWidth(2.5)} dot={false} />
                   </LineChart>
                 </ResponsiveContainer>
               </div>

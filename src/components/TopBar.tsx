@@ -8,10 +8,12 @@ import {
   LayoutGrid,
   LogOut,
   Menu,
+  Palette,
   Plus,
   Search,
   Shield,
 } from 'lucide-react';
+import { useChartPalette } from '../context/ChartPaletteContext';
 import type { EnabledModulesMap } from '../server/adminSecurity';
 import type { SimulationModuleId, WorkspaceViewId } from '../sim/types';
 
@@ -117,6 +119,7 @@ export function TopBar({
   onOpenMobileMenu,
 }: TopBarProps) {
   const [searchFocused, setSearchFocused] = useState(false);
+  const { openModal: openPaletteModal, settings: paletteSettings } = useChartPalette();
   const meta = VIEW_META[activeView];
 
   const quickMatches = useMemo(() => {
@@ -218,6 +221,23 @@ export function TopBar({
                 </div>
               )}
             </div>
+
+            <button
+              type="button"
+              data-testid="topbar-palette-btn"
+              onClick={openPaletteModal}
+              title="Personnaliser les couleurs des graphiques (accessibilité visuelle)"
+              aria-label="Personnaliser les couleurs des graphiques"
+              className="inline-flex items-center justify-center gap-1.5 min-h-[44px] min-w-[44px] sm:min-h-[34px] sm:min-w-0 sm:px-3 sm:py-1.5 text-xs font-medium text-[#C5D6CF] hover:text-[#F1F7F4] bg-[#0A120F] border border-[#1D2F28] hover:border-[#2E4B3F] rounded-xl transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2DD4BF]"
+            >
+              <Palette className="w-4 h-4 sm:w-3.5 sm:h-3.5 text-[#2DD4BF] shrink-0" aria-hidden={true} />
+              <span className="hidden lg:inline">Couleurs</span>
+              {paletteSettings.presetId !== 'emerald_lab' && (
+                <svg width="8" height="8" aria-hidden="true" className="hidden sm:block shrink-0">
+                  <circle cx="4" cy="4" r="4" fill={paletteSettings.colors.primary} />
+                </svg>
+              )}
+            </button>
 
             {canSaveRun && (
               <button

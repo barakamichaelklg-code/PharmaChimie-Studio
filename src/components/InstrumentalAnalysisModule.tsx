@@ -7,6 +7,7 @@ import {
   FlaskConical,
   Layers,
   Microscope,
+  Palette,
   Pause,
   Play,
   Plus,
@@ -32,6 +33,7 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
+import { useChartPalette } from '../context/ChartPaletteContext';
 import {
   ATOMIC_TECHNIQUES,
   type AtomicTechniqueSpec,
@@ -205,6 +207,7 @@ export function InstrumentalAnalysisModule({
   const [isScanningUv, setIsScanningUv] = useState(false);
   const latestInputRef = useRef(input);
   latestInputRef.current = input;
+  const { colors, axis, strokeWidth, openModal: openPaletteModal } = useChartPalette();
 
   const allHplc = useMemo(() => [...customHplc, ...HPLC_GC_PRESETS], [customHplc]);
   const allTlc = useMemo(() => [...customTlc, ...TLC_PRESETS], [customTlc]);
@@ -1096,21 +1099,30 @@ export function InstrumentalAnalysisModule({
                     Rs = ¼ · √N · ((α − 1)/α) · (k’/(1 + k’)) · {chromRes.statusText}
                   </p>
                 </div>
+                <button
+                  type="button"
+                  onClick={openPaletteModal}
+                  title="Personnaliser les couleurs des graphiques"
+                  className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium text-[#C5D6CF] hover:text-[#F1F7F4] bg-[#0A120F] border border-[#1D2F28] hover:border-[#2E4B3F] rounded-xl cursor-pointer whitespace-nowrap"
+                >
+                  <Palette className="w-3.5 h-3.5 text-[#2DD4BF]" aria-hidden={true} />
+                  <span>Couleurs</span>
+                </button>
               </div>
               <div className="h-64 w-full bg-[#0A120F] border border-[#1D2F28] rounded-xl p-2">
                 <ResponsiveContainer width="100%" height="100%">
                   <AreaChart data={chromRes.chromatogram}>
-                    <CartesianGrid stroke="#1B2D26" strokeDasharray="3 3" />
+                    <CartesianGrid stroke={axis.gridStroke} strokeDasharray="3 3" />
                     <XAxis
                       dataKey="t"
-                      stroke="#8FA89F"
-                      tick={{ fontSize: 11 }}
-                      label={{ value: 'Temps (min)', position: 'insideBottom', offset: -2, fill: '#8FA89F', fontSize: 11 }}
+                      stroke={axis.axisStroke}
+                      tick={{ fontSize: 11, fill: axis.tickFill }}
+                      label={{ value: 'Temps (min)', position: 'insideBottom', offset: -2, fill: axis.tickFill, fontSize: 11 }}
                     />
-                    <YAxis stroke="#8FA89F" tick={{ fontSize: 11 }} />
+                    <YAxis stroke={axis.axisStroke} tick={{ fontSize: 11, fill: axis.tickFill }} />
                     <Tooltip contentStyle={DARK_TOOLTIP_STYLE} />
-                    <ReferenceLine x={input.hplc.deadTimeMin} stroke="#FBBF24" strokeDasharray="4 4" />
-                    <Area type="monotone" dataKey="totalSignal" name="Signal détecteur" stroke="#2DD4BF" fill="#16B384" fillOpacity={0.22} strokeWidth={2} />
+                    <ReferenceLine x={input.hplc.deadTimeMin} stroke={colors.marker} strokeDasharray="4 4" strokeWidth={strokeWidth(1.5)} />
+                    <Area type="monotone" dataKey="totalSignal" name="Signal détecteur" stroke={colors.primary} fill={colors.primary} fillOpacity={0.22} strokeWidth={strokeWidth(2)} />
                   </AreaChart>
                 </ResponsiveContainer>
               </div>
@@ -1125,14 +1137,14 @@ export function InstrumentalAnalysisModule({
                 <div className="h-52 w-full bg-[#0A120F] border border-[#1D2F28] rounded-xl p-2">
                   <ResponsiveContainer width="100%" height="100%">
                     <LineChart data={chromRes.vanDeemter}>
-                      <CartesianGrid stroke="#1B2D26" strokeDasharray="3 3" />
-                      <XAxis dataKey="u" stroke="#8FA89F" tick={{ fontSize: 10 }} />
-                      <YAxis stroke="#8FA89F" tick={{ fontSize: 10 }} />
+                      <CartesianGrid stroke={axis.gridStroke} strokeDasharray="3 3" />
+                      <XAxis dataKey="u" stroke={axis.axisStroke} tick={{ fontSize: 10, fill: axis.tickFill }} />
+                      <YAxis stroke={axis.axisStroke} tick={{ fontSize: 10, fill: axis.tickFill }} />
                       <Tooltip contentStyle={DARK_TOOLTIP_STYLE} />
                       <Legend wrapperStyle={{ fontSize: '11px' }} />
-                      <Line type="monotone" dataKey="hN2" name="N₂" stroke="#FBBF24" strokeWidth={2} dot={false} />
-                      <Line type="monotone" dataKey="hHe" name="He" stroke="#2DD4BF" strokeWidth={2} dot={false} />
-                      <Line type="monotone" dataKey="hH2" name="H₂" stroke="#38BDF8" strokeWidth={2} dot={false} />
+                      <Line type="monotone" dataKey="hN2" name="N₂" stroke={colors.marker} strokeWidth={strokeWidth(2)} dot={false} />
+                      <Line type="monotone" dataKey="hHe" name="He" stroke={colors.primary} strokeWidth={strokeWidth(2)} dot={false} />
+                      <Line type="monotone" dataKey="hH2" name="H₂" stroke={colors.secondary} strokeWidth={strokeWidth(2)} dot={false} />
                     </LineChart>
                   </ResponsiveContainer>
                 </div>
@@ -1467,17 +1479,28 @@ export function InstrumentalAnalysisModule({
 
               {/* Densitogram + Revelator guide */}
               <div className="xl:col-span-7 bg-[#111C18]/92 border border-[#1F322B] rounded-2xl p-5 space-y-4">
-                <h3 className="text-sm font-display font-bold text-[#F1F7F4]">
-                  Pseudochromatogramme Densitométrique & Révélateurs
-                </h3>
+                <div className="flex items-center justify-between gap-2">
+                  <h3 className="text-sm font-display font-bold text-[#F1F7F4]">
+                    Pseudochromatogramme Densitométrique & Révélateurs
+                  </h3>
+                  <button
+                    type="button"
+                    onClick={openPaletteModal}
+                    title="Personnaliser les couleurs des graphiques"
+                    className="inline-flex items-center gap-1.5 px-2.5 py-1 text-[11px] font-medium text-[#C5D6CF] hover:text-[#F1F7F4] bg-[#0A120F] border border-[#1D2F28] hover:border-[#2E4B3F] rounded-lg cursor-pointer whitespace-nowrap"
+                  >
+                    <Palette className="w-3 h-3 text-[#2DD4BF]" aria-hidden={true} />
+                    <span>Couleurs</span>
+                  </button>
+                </div>
                 <div className="h-44 w-full bg-[#0A120F] border border-[#1D2F28] rounded-xl p-2">
                   <ResponsiveContainer width="100%" height="100%">
                     <AreaChart data={tlcRes.densitogram}>
-                      <CartesianGrid stroke="#1B2D26" strokeDasharray="3 3" />
-                      <XAxis dataKey="xMm" stroke="#8FA89F" tick={{ fontSize: 10 }} />
-                      <YAxis stroke="#8FA89F" tick={{ fontSize: 10 }} />
+                      <CartesianGrid stroke={axis.gridStroke} strokeDasharray="3 3" />
+                      <XAxis dataKey="xMm" stroke={axis.axisStroke} tick={{ fontSize: 10, fill: axis.tickFill }} />
+                      <YAxis stroke={axis.axisStroke} tick={{ fontSize: 10, fill: axis.tickFill }} />
                       <Tooltip contentStyle={DARK_TOOLTIP_STYLE} />
-                      <Area type="monotone" dataKey="absorbance" name="Densitométrie UV" stroke="#A3E635" fill="#A3E635" fillOpacity={0.2} strokeWidth={2} />
+                      <Area type="monotone" dataKey="absorbance" name="Densitométrie UV" stroke={colors.tertiary} fill={colors.tertiary} fillOpacity={0.2} strokeWidth={strokeWidth(2)} />
                     </AreaChart>
                   </ResponsiveContainer>
                 </div>
@@ -1687,21 +1710,32 @@ export function InstrumentalAnalysisModule({
             </div>
 
             <div className="bg-[#111C18]/92 border border-[#1F322B] rounded-2xl p-5 space-y-4">
-              <div>
-                <h3 className="text-sm font-display font-bold text-[#F1F7F4]">
-                  Droite d’étalonnage (Moindres carrés : y = {calibReg.slopeB}·x + {calibReg.interceptA})
-                </h3>
-                <p className="text-xs text-[#8FA89F] mt-0.5">{activeCalibPreset.description}</p>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h3 className="text-sm font-display font-bold text-[#F1F7F4]">
+                    Droite d’étalonnage (Moindres carrés : y = {calibReg.slopeB}·x + {calibReg.interceptA})
+                  </h3>
+                  <p className="text-xs text-[#8FA89F] mt-0.5">{activeCalibPreset.description}</p>
+                </div>
+                <button
+                  type="button"
+                  onClick={openPaletteModal}
+                  title="Personnaliser les couleurs des graphiques"
+                  className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium text-[#C5D6CF] hover:text-[#F1F7F4] bg-[#0A120F] border border-[#1D2F28] hover:border-[#2E4B3F] rounded-xl cursor-pointer whitespace-nowrap"
+                >
+                  <Palette className="w-3.5 h-3.5 text-[#2DD4BF]" aria-hidden={true} />
+                  <span>Couleurs</span>
+                </button>
               </div>
               <div className="h-64 w-full bg-[#0A120F] border border-[#1D2F28] rounded-xl p-2">
                 <ResponsiveContainer width="100%" height="100%">
                   <ComposedChart data={calibReg.chartPoints}>
-                    <CartesianGrid stroke="#1B2D26" strokeDasharray="3 3" />
-                    <XAxis dataKey="x" stroke="#8FA89F" tick={{ fontSize: 11 }} />
-                    <YAxis stroke="#8FA89F" tick={{ fontSize: 11 }} />
+                    <CartesianGrid stroke={axis.gridStroke} strokeDasharray="3 3" />
+                    <XAxis dataKey="x" stroke={axis.axisStroke} tick={{ fontSize: 11, fill: axis.tickFill }} />
+                    <YAxis stroke={axis.axisStroke} tick={{ fontSize: 11, fill: axis.tickFill }} />
                     <Tooltip contentStyle={DARK_TOOLTIP_STYLE} />
-                    <Line type="linear" dataKey="yFit" name="Régression y=bx+a" stroke="#2DD4BF" strokeWidth={2} dot={false} />
-                    <Scatter dataKey="yMeasured" name="Étalons" fill="#FBBF24" />
+                    <Line type="linear" dataKey="yFit" name="Régression y=bx+a" stroke={colors.primary} strokeWidth={strokeWidth(2)} dot={false} />
+                    <Scatter dataKey="yMeasured" name="Étalons" fill={colors.marker} />
                   </ComposedChart>
                 </ResponsiveContainer>
               </div>
@@ -1846,17 +1880,28 @@ export function InstrumentalAnalysisModule({
             </div>
 
             <div className="bg-[#111C18]/92 border border-[#1F322B] rounded-2xl p-5 space-y-4">
-              <h3 className="text-sm font-display font-bold text-[#F1F7F4]">
-                Électrophorégramme — Marqueur EOF, Étalon Interne & Analyte
-              </h3>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h3 className="text-sm font-display font-bold text-[#F1F7F4]">
+                  Électrophorégramme — Marqueur EOF, Étalon Interne & Analyte
+                </h3>
+                <button
+                  type="button"
+                  onClick={openPaletteModal}
+                  title="Personnaliser les couleurs des graphiques"
+                  className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium text-[#C5D6CF] hover:text-[#F1F7F4] bg-[#0A120F] border border-[#1D2F28] hover:border-[#2E4B3F] rounded-xl cursor-pointer whitespace-nowrap"
+                >
+                  <Palette className="w-3.5 h-3.5 text-[#2DD4BF]" aria-hidden={true} />
+                  <span>Couleurs</span>
+                </button>
+              </div>
               <div className="h-60 w-full bg-[#0A120F] border border-[#1D2F28] rounded-xl p-2">
                 <ResponsiveContainer width="100%" height="100%">
                   <AreaChart data={ceRes.electropherogram}>
-                    <CartesianGrid stroke="#1B2D26" strokeDasharray="3 3" />
-                    <XAxis dataKey="tMin" stroke="#8FA89F" tick={{ fontSize: 11 }} />
-                    <YAxis stroke="#8FA89F" tick={{ fontSize: 11 }} />
+                    <CartesianGrid stroke={axis.gridStroke} strokeDasharray="3 3" />
+                    <XAxis dataKey="tMin" stroke={axis.axisStroke} tick={{ fontSize: 11, fill: axis.tickFill }} />
+                    <YAxis stroke={axis.axisStroke} tick={{ fontSize: 11, fill: axis.tickFill }} />
                     <Tooltip contentStyle={DARK_TOOLTIP_STYLE} />
-                    <Area type="monotone" dataKey="signal" name="Absorbance UV" stroke="#2DD4BF" fill="#16B384" fillOpacity={0.22} strokeWidth={2} />
+                    <Area type="monotone" dataKey="signal" name="Absorbance UV" stroke={colors.primary} fill={colors.primary} fillOpacity={0.22} strokeWidth={strokeWidth(2)} />
                   </AreaChart>
                 </ResponsiveContainer>
               </div>
@@ -2305,6 +2350,15 @@ export function InstrumentalAnalysisModule({
                       >
                         Visible (400–800)
                       </button>
+                      <button
+                        type="button"
+                        onClick={openPaletteModal}
+                        title="Personnaliser les couleurs des graphiques"
+                        className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-medium bg-[#0A120F] border border-[#1D2F28] hover:border-[#2E4B3F] text-[#C5D6CF] hover:text-[#F1F7F4] cursor-pointer whitespace-nowrap"
+                      >
+                        <Palette className="w-3.5 h-3.5 text-[#2DD4BF]" aria-hidden={true} />
+                        <span>Couleurs</span>
+                      </button>
                     </div>
                   </div>
 
@@ -2377,33 +2431,33 @@ export function InstrumentalAnalysisModule({
                           }
                         }}
                       >
-                        <CartesianGrid stroke="#1B2D26" strokeDasharray="3 3" />
+                        <CartesianGrid stroke={axis.gridStroke} strokeDasharray="3 3" />
                         <XAxis
                           dataKey="lambdaNm"
                           type="number"
                           domain={[scanStartNm, scanEndNm]}
-                          stroke="#8FA89F"
-                          tick={{ fontSize: 11 }}
+                          stroke={axis.axisStroke}
+                          tick={{ fontSize: 11, fill: axis.tickFill }}
                           unit=" nm"
                         />
-                        <YAxis domain={[0, 'auto']} stroke="#8FA89F" tick={{ fontSize: 11 }} />
+                        <YAxis domain={[0, 'auto']} stroke={axis.axisStroke} tick={{ fontSize: 11, fill: axis.tickFill }} />
                         <Tooltip contentStyle={DARK_TOOLTIP_STYLE} />
-                        <ReferenceLine x={400} stroke="#64748B" strokeDasharray="2 3" label={{ value: '400 nm', fill: '#94A3B8', fontSize: 10, position: 'insideTopRight' }} />
-                        <ReferenceLine x={activeUvPreset.lambdaMaxNm} stroke="#2DD4BF" strokeDasharray="4 4" label={{ value: `λmax ${activeUvPreset.lambdaMaxNm}`, fill: '#2DD4BF', fontSize: 10, position: 'top' }} />
+                        <ReferenceLine x={400} stroke={axis.axisStroke} strokeDasharray="2 3" label={{ value: '400 nm', fill: axis.tickFill, fontSize: 10, position: 'insideTopRight' }} />
+                        <ReferenceLine x={activeUvPreset.lambdaMaxNm} stroke={colors.primary} strokeDasharray="4 4" label={{ value: `λmax ${activeUvPreset.lambdaMaxNm}`, fill: colors.primary, fontSize: 10, position: 'top' }} />
                         {activeUvPreset.secondaryLambdaNm && (
-                          <ReferenceLine x={activeUvPreset.secondaryLambdaNm} stroke="#38BDF8" strokeDasharray="3 3" />
+                          <ReferenceLine x={activeUvPreset.secondaryLambdaNm} stroke={colors.secondary} strokeDasharray="3 3" />
                         )}
-                        <ReferenceLine x={scanWavelengthNm} stroke="#FBBF24" strokeWidth={2} />
-                        <ReferenceLine y={0.8} stroke="#F43F5E" strokeDasharray="3 3" />
-                        <ReferenceLine y={0.2} stroke="#F59E0B" strokeDasharray="3 3" />
+                        <ReferenceLine x={scanWavelengthNm} stroke={colors.marker} strokeWidth={strokeWidth(2)} />
+                        <ReferenceLine y={0.8} stroke={colors.alert} strokeDasharray="3 3" />
+                        <ReferenceLine y={0.2} stroke={colors.marker} strokeDasharray="3 3" />
                         <Area
                           type="monotone"
                           dataKey="absorbance"
                           name="Absorbance (UA)"
-                          stroke="#2DD4BF"
-                          fill="#16B384"
+                          stroke={colors.primary}
+                          fill={colors.primary}
                           fillOpacity={0.25}
-                          strokeWidth={2}
+                          strokeWidth={strokeWidth(2)}
                           isAnimationActive={false}
                         />
                       </AreaChart>
@@ -2458,16 +2512,16 @@ export function InstrumentalAnalysisModule({
                     <div className="h-48 w-full bg-[#0A120F] border border-[#1D2F28] rounded-xl p-2">
                       <ResponsiveContainer width="100%" height="100%">
                         <LineChart data={beerCalibCurve}>
-                          <CartesianGrid stroke="#1B2D26" strokeDasharray="3 3" />
-                          <XAxis dataKey="concMgL" type="number" stroke="#8FA89F" tick={{ fontSize: 10 }} unit=" mg/L" />
-                          <YAxis domain={[0, 1.5]} stroke="#8FA89F" tick={{ fontSize: 10 }} />
+                          <CartesianGrid stroke={axis.gridStroke} strokeDasharray="3 3" />
+                          <XAxis dataKey="concMgL" type="number" stroke={axis.axisStroke} tick={{ fontSize: 10, fill: axis.tickFill }} unit=" mg/L" />
+                          <YAxis domain={[0, 1.5]} stroke={axis.axisStroke} tick={{ fontSize: 10, fill: axis.tickFill }} />
                           <Tooltip contentStyle={DARK_TOOLTIP_STYLE} />
                           <Legend wrapperStyle={{ fontSize: '11px' }} />
-                          <ReferenceLine y={0.8} stroke="#F43F5E" strokeDasharray="3 3" />
-                          <ReferenceLine y={0.2} stroke="#F59E0B" strokeDasharray="3 3" />
-                          <ReferenceLine x={Number(beerRes.concMgL.toFixed(2))} stroke="#FBBF24" strokeDasharray="3 3" />
-                          <Line type="monotone" dataKey="idealAbsorbance" name="Loi idéale (linéaire)" stroke="#2DD4BF" strokeWidth={2} dot={false} />
-                          <Line type="monotone" dataKey="apparentAbsorbance" name="Réponse réelle (lumière parasite)" stroke="#38BDF8" strokeDasharray="4 3" strokeWidth={2} dot={false} />
+                          <ReferenceLine y={0.8} stroke={colors.alert} strokeDasharray="3 3" />
+                          <ReferenceLine y={0.2} stroke={colors.marker} strokeDasharray="3 3" />
+                          <ReferenceLine x={Number(beerRes.concMgL.toFixed(2))} stroke={colors.marker} strokeDasharray="3 3" />
+                          <Line type="monotone" dataKey="idealAbsorbance" name="Loi idéale (linéaire)" stroke={colors.primary} strokeWidth={strokeWidth(2)} dot={false} />
+                          <Line type="monotone" dataKey="apparentAbsorbance" name="Réponse réelle (lumière parasite)" stroke={colors.secondary} strokeDasharray="4 3" strokeWidth={strokeWidth(2)} dot={false} />
                         </LineChart>
                       </ResponsiveContainer>
                     </div>
@@ -2640,18 +2694,27 @@ export function InstrumentalAnalysisModule({
                       </div>
                     );
                   })}
+                  <button
+                    type="button"
+                    onClick={openPaletteModal}
+                    title="Personnaliser les couleurs des graphiques"
+                    className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-medium bg-[#0A120F] border border-[#1D2F28] hover:border-[#2E4B3F] text-[#C5D6CF] hover:text-[#F1F7F4] cursor-pointer whitespace-nowrap"
+                  >
+                    <Palette className="w-3.5 h-3.5 text-[#2DD4BF]" aria-hidden={true} />
+                    <span>Couleurs</span>
+                  </button>
                 </div>
               </div>
 
               <div className="h-64 w-full bg-[#0A120F] border border-[#1D2F28] rounded-xl p-2">
                 <ResponsiveContainer width="100%" height="100%">
                   <LineChart data={ftirSpectrum}>
-                    <CartesianGrid stroke="#1B2D26" strokeDasharray="3 3" />
-                    <XAxis dataKey="wavenumber" reversed={true} stroke="#8FA89F" tick={{ fontSize: 11 }} />
-                    <YAxis domain={[0, 100]} stroke="#8FA89F" tick={{ fontSize: 11 }} />
+                    <CartesianGrid stroke={axis.gridStroke} strokeDasharray="3 3" />
+                    <XAxis dataKey="wavenumber" reversed={true} stroke={axis.axisStroke} tick={{ fontSize: 11, fill: axis.tickFill }} />
+                    <YAxis domain={[0, 100]} stroke={axis.axisStroke} tick={{ fontSize: 11, fill: axis.tickFill }} />
                     <Tooltip contentStyle={DARK_TOOLTIP_STYLE} />
-                    <ReferenceLine x={1500} stroke="#FBBF24" strokeDasharray="4 4" />
-                    <Line type="monotone" dataKey="transmittancePct" name="Transmittance (%)" stroke="#38BDF8" strokeWidth={2} dot={false} />
+                    <ReferenceLine x={1500} stroke={colors.marker} strokeDasharray="4 4" />
+                    <Line type="monotone" dataKey="transmittancePct" name="Transmittance (%)" stroke={colors.secondary} strokeWidth={strokeWidth(2)} dot={false} />
                   </LineChart>
                 </ResponsiveContainer>
               </div>

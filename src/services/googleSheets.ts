@@ -24,11 +24,20 @@ export interface SpreadsheetMetadata {
 
 const VALID_MODULES: readonly SimulationModuleId[] = SIMULATION_MODULE_IDS;
 const SPREADSHEET_ID_REGEX = /^[a-zA-Z0-9_\-]{1,128}$/;
+const CELL_RANGE_REGEX = /^[A-Z]{1,3}[1-9][0-9]{0,4}:[A-Z]{1,3}[1-9][0-9]{0,4}$/;
 
-function assertValidSpreadsheetId(spreadsheetId: string): string {
+export function assertValidSpreadsheetId(spreadsheetId: string): string {
   const trimmed = spreadsheetId.trim();
   if (!SPREADSHEET_ID_REGEX.test(trimmed)) {
     throw new Error('Identifiant de classeur Google Sheets invalide.');
+  }
+  return trimmed;
+}
+
+export function assertValidCellRange(cellRange: string): string {
+  const trimmed = cellRange.trim().toUpperCase();
+  if (!CELL_RANGE_REGEX.test(trimmed)) {
+    throw new Error('Plage de cellules Google Sheets invalide.');
   }
   return trimmed;
 }
@@ -169,7 +178,12 @@ export async function readSheetValues(
   cellRange = 'A1:G100'
 ): Promise<string[][]> {
   const safeId = assertValidSpreadsheetId(spreadsheetId);
-  const safeSheet = `'${sheetTitle.replace(/'/g, "''")}'!${cellRange}`;
+  const safeRange = assertValidCellRange(cellRange);
+  const cleanTitle = sheetTitle.trim().slice(0, 120);
+  if (!cleanTitle) {
+    throw new Error('Nom d’onglet Google Sheets manquant.');
+  }
+  const safeSheet = `'${cleanTitle.replace(/'/g, "''")}'!${safeRange}`;
   const url = `https://sheets.googleapis.com/v4/spreadsheets/${encodeURIComponent(
     safeId
   )}/values/${encodeURIComponent(safeSheet)}`;
@@ -184,6 +198,7 @@ export async function createPharmaSpreadsheet(
   entries: LabNotebookEntry[]
 ): Promise<SpreadsheetMetadata> {
   const tabTitle = 'Essais_PharmaChimie';
+  const cleanTitle = title.trim().slice(0, 120) || 'PharmaChimie — Cahier d’essais';
   const createUrl = 'https://sheets.googleapis.com/v4/spreadsheets';
 
   const created = await fetchJsonWithAuth<{
@@ -194,15 +209,16 @@ export async function createPharmaSpreadsheet(
   }>(createUrl, accessToken, {
     method: 'POST',
     body: JSON.stringify({
-      properties: { title },
+      properties: { title: cleanTitle },
       sheets: [{ properties: { title: tabTitle } }],
     }),
   });
 
+  const safeCreatedId = assertValidSpreadsheetId(created.spreadsheetId);
   const rows = notebookEntriesToSheetRows(entries);
   const range = encodeURIComponent(`'${tabTitle}'!A1:G${rows.length}`);
   const updateUrl = `https://sheets.googleapis.com/v4/spreadsheets/${encodeURIComponent(
-    created.spreadsheetId
+    safeCreatedId
   )}/values/${range}?valueInputOption=USER_ENTERED`;
 
   await fetchJsonWithAuth(updateUrl, accessToken, {
@@ -211,9 +227,9 @@ export async function createPharmaSpreadsheet(
   });
 
   return {
-    spreadsheetId: created.spreadsheetId,
+    spreadsheetId: safeCreatedId,
     spreadsheetUrl: created.spreadsheetUrl,
-    title: created.properties?.title ?? title,
+    title: created.properties?.title ?? cleanTitle,
     sheets: [
       {
         sheetId: created.sheets?.[0]?.properties?.sheetId ?? 0,

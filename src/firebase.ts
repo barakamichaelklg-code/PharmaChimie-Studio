@@ -8,10 +8,27 @@ import {
   User,
 } from 'firebase/auth';
 import { doc, getDocFromServer, getFirestore } from 'firebase/firestore';
-import firebaseConfig from '../firebase-applet-config.json';
+import {
+  type FirebaseAppConfig,
+  resolveFirebaseConfig,
+} from './utils/firebaseConfig';
+
+const localConfigModules = import.meta.glob<{ default: Partial<FirebaseAppConfig> }>(
+  '../firebase-applet-config.json',
+  { eager: true }
+);
+const localFirebaseConfig =
+  localConfigModules['../firebase-applet-config.json']?.default ?? null;
+
+const firebaseConfig = resolveFirebaseConfig({
+  env: import.meta.env as Record<string, unknown>,
+  localConfig: localFirebaseConfig,
+});
 
 const app = initializeApp(firebaseConfig);
-export const db = getFirestore(app, firebaseConfig.firestoreDatabaseId);
+export const db = firebaseConfig.firestoreDatabaseId
+  ? getFirestore(app, firebaseConfig.firestoreDatabaseId)
+  : getFirestore(app);
 export const auth = getAuth(app);
 
 export const SCOPES = [

@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Plus, Trash2 } from 'lucide-react';
+import { Palette, Plus, Trash2 } from 'lucide-react';
 import {
   Area,
   CartesianGrid,
@@ -11,6 +11,7 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
+import { useChartPalette } from '../context/ChartPaletteContext';
 import {
   getStabilityPresetById,
   simulateStabilityKinetics,
@@ -55,6 +56,7 @@ export function KineticsModule({
   const [newPhOpt, setNewPhOpt] = useState('5.5');
   const [newPhSens, setNewPhSens] = useState('0.22');
   const [formError, setFormError] = useState<string | null>(null);
+  const { colors, axis, strokeWidth, openModal: openPaletteModal } = useChartPalette();
 
   const preset = useMemo(
     () => getStabilityPresetById(params.presetId, customPresets),
@@ -423,43 +425,78 @@ export function KineticsModule({
                   <h2 className="text-xs font-semibold text-[#F1F7F4]">
                     Courbe de dégradation — Ordre {params.order} ({ORDER_EQUATION_LABELS[params.order]})
                   </h2>
-                  <div className="flex items-center gap-4 font-mono text-[11px] text-[#8FA89F] mt-1">
-                    <span className="inline-flex items-center gap-1.5 text-[#2DD4BF]">
-                      <span className="w-3 h-0.5 bg-[#2DD4BF] inline-block" /> Essai ({params.temperatureC} °C)
+                  <div className="flex flex-wrap items-center gap-4 font-mono text-[11px] text-[#8FA89F] mt-1">
+                    <span className="inline-flex items-center gap-1.5 text-[#F1F7F4]">
+                      <svg width="14" height="6" aria-hidden="true">
+                        <line x1="0" y1="3" x2="14" y2="3" stroke={colors.primary} strokeWidth="2.5" />
+                      </svg>
+                      Essai ({params.temperatureC} °C)
                     </span>
                     <span className="inline-flex items-center gap-1.5">
-                      <span className="w-3 h-0.5 bg-[#8FA89F] inline-block border-t border-dashed border-[#8FA89F]" />{' '}
+                      <svg width="14" height="6" aria-hidden="true">
+                        <line
+                          x1="0"
+                          y1="3"
+                          x2="14"
+                          y2="3"
+                          stroke={colors.secondary}
+                          strokeWidth="2"
+                          strokeDasharray="4 2"
+                        />
+                      </svg>
                       Réf. 25 °C
                     </span>
-                    <span className="inline-flex items-center gap-1.5 text-[#A3E635]">
-                      <span className="w-3 h-0.5 bg-[#A3E635] inline-block" /> Seuil {params.specThresholdPct} %
+                    <span className="inline-flex items-center gap-1.5 text-[#C5D6CF]">
+                      <svg width="14" height="6" aria-hidden="true">
+                        <line
+                          x1="0"
+                          y1="3"
+                          x2="14"
+                          y2="3"
+                          stroke={colors.alert}
+                          strokeWidth="2"
+                          strokeDasharray="3 2"
+                        />
+                      </svg>
+                      Seuil {params.specThresholdPct} %
                     </span>
                   </div>
                 </div>
 
-                <div className="flex items-center gap-1 p-0.5 bg-[#111C18] border border-[#1F322B] rounded-xl">
+                <div className="flex items-center gap-2">
                   <button
                     type="button"
-                    onClick={() => setYAxisMode('conc')}
-                    className={`px-2.5 py-1 text-[11px] font-mono rounded-lg transition-colors cursor-pointer whitespace-nowrap ${
-                      yAxisMode === 'conc'
-                        ? 'bg-[#16B384] text-[#031912] font-semibold shadow-xs'
-                        : 'text-[#8FA89F] hover:text-[#F1F7F4]'
-                    }`}
+                    onClick={openPaletteModal}
+                    title="Personnaliser les couleurs des courbes"
+                    className="inline-flex items-center gap-1.5 px-2.5 py-1 text-[11px] font-medium text-[#C5D6CF] hover:text-[#F1F7F4] bg-[#111C18] border border-[#1F322B] hover:border-[#2E4B3F] rounded-lg cursor-pointer whitespace-nowrap"
                   >
-                    mg/mL
+                    <Palette className="w-3 h-3 text-[#2DD4BF]" aria-hidden={true} />
+                    <span>Couleurs</span>
                   </button>
-                  <button
-                    type="button"
-                    onClick={() => setYAxisMode('pct')}
-                    className={`px-2.5 py-1 text-[11px] font-mono rounded-lg transition-colors cursor-pointer whitespace-nowrap ${
-                      yAxisMode === 'pct'
-                        ? 'bg-[#16B384] text-[#031912] font-semibold shadow-xs'
-                        : 'text-[#8FA89F] hover:text-[#F1F7F4]'
-                    }`}
-                  >
-                    % restant
-                  </button>
+                  <div className="flex items-center gap-1 p-0.5 bg-[#111C18] border border-[#1F322B] rounded-xl">
+                    <button
+                      type="button"
+                      onClick={() => setYAxisMode('conc')}
+                      className={`px-2.5 py-1 text-[11px] font-mono rounded-lg transition-colors cursor-pointer whitespace-nowrap ${
+                        yAxisMode === 'conc'
+                          ? 'bg-[#16B384] text-[#031912] font-semibold shadow-xs'
+                          : 'text-[#8FA89F] hover:text-[#F1F7F4]'
+                      }`}
+                    >
+                      mg/mL
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setYAxisMode('pct')}
+                      className={`px-2.5 py-1 text-[11px] font-mono rounded-lg transition-colors cursor-pointer whitespace-nowrap ${
+                        yAxisMode === 'pct'
+                          ? 'bg-[#16B384] text-[#031912] font-semibold shadow-xs'
+                          : 'text-[#8FA89F] hover:text-[#F1F7F4]'
+                      }`}
+                    >
+                      % restant
+                    </button>
+                  </div>
                 </div>
               </div>
 
@@ -475,23 +512,23 @@ export function KineticsModule({
                   >
                     <defs>
                       <linearGradient id="kineticsConcFill" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="0%" stopColor="#2DD4BF" stopOpacity={0.28} />
-                        <stop offset="100%" stopColor="#2DD4BF" stopOpacity={0.02} />
+                        <stop offset="0%" stopColor={colors.primary} stopOpacity={0.28} />
+                        <stop offset="100%" stopColor={colors.primary} stopOpacity={0.02} />
                       </linearGradient>
                     </defs>
-                    <CartesianGrid stroke="#1B2D26" strokeDasharray="3 3" vertical={false} />
+                    <CartesianGrid stroke={axis.gridStroke} strokeDasharray="3 3" vertical={false} />
                     <XAxis
                       dataKey="day"
                       type="number"
                       domain={[0, params.horizonDays]}
                       tickFormatter={(v: number) => `${Math.round(v)} j`}
-                      tick={{ fontSize: 11, fill: '#8FA89F', fontFamily: 'JetBrains Mono, monospace' }}
-                      stroke="#47665B"
+                      tick={{ fontSize: 11, fill: axis.tickFill, fontFamily: 'JetBrains Mono, monospace' }}
+                      stroke={axis.axisStroke}
                       label={{
                         value: 'Temps de conservation (jours)',
                         position: 'insideBottom',
                         offset: -10,
-                        style: { fontSize: 11, fill: '#8FA89F', fontWeight: 500 },
+                        style: { fontSize: 11, fill: axis.tickFill, fontWeight: 500 },
                       }}
                     />
                     <YAxis
@@ -501,8 +538,8 @@ export function KineticsModule({
                           ? v.toFixed(1).replace('.', ',')
                           : `${Math.round(v)}%`
                       }
-                      tick={{ fontSize: 11, fill: '#8FA89F', fontFamily: 'JetBrains Mono, monospace' }}
-                      stroke="#47665B"
+                      tick={{ fontSize: 11, fill: axis.tickFill, fontFamily: 'JetBrains Mono, monospace' }}
+                      stroke={axis.axisStroke}
                       width={48}
                     />
                     <Tooltip
@@ -521,13 +558,23 @@ export function KineticsModule({
                               Jour {row.day.toFixed(1).replace('.', ',')} · Ordre {params.order}
                             </div>
                             <div className="flex items-center justify-between gap-4">
-                              <span className="text-[#2DD4BF]">Essai ({params.temperatureC} °C) :</span>
+                              <span className="inline-flex items-center gap-1.5 text-[#F1F7F4]">
+                                <svg width="8" height="8" aria-hidden="true">
+                                  <circle cx="4" cy="4" r="4" fill={colors.primary} />
+                                </svg>
+                                Essai ({params.temperatureC} °C) :
+                              </span>
                               <span className="font-semibold">
                                 {row.concCurrent.toFixed(2).replace('.', ',')} mg/mL ({row.pctCurrent.toFixed(1).replace('.', ',')} %)
                               </span>
                             </div>
                             <div className="flex items-center justify-between gap-4">
-                              <span className="text-[#8FA89F]">Réf. 25 °C :</span>
+                              <span className="inline-flex items-center gap-1.5 text-[#C5D6CF]">
+                                <svg width="8" height="8" aria-hidden="true">
+                                  <circle cx="4" cy="4" r="4" fill={colors.secondary} />
+                                </svg>
+                                Réf. 25 °C :
+                              </span>
                               <span>
                                 {row.concRef25.toFixed(2).replace('.', ',')} mg/mL ({row.pctRef25.toFixed(1).replace('.', ',')} %)
                               </span>
@@ -538,16 +585,16 @@ export function KineticsModule({
                     />
                     <ReferenceLine
                       y={specThresholdY}
-                      stroke="#A3E635"
+                      stroke={colors.alert}
                       strokeDasharray="4 4"
-                      strokeWidth={1.5}
+                      strokeWidth={strokeWidth(1.5)}
                       label={{
                         value:
                           yAxisMode === 'conc'
                             ? `Seuil ${params.specThresholdPct}% (${specConc.toFixed(1).replace('.', ',')} mg/mL)`
                             : `Spécification ${params.specThresholdPct} %`,
                         position: 'insideTopRight',
-                        fill: '#A3E635',
+                        fill: colors.alert,
                         fontSize: 10,
                         fontFamily: 'JetBrains Mono, monospace',
                       }}
@@ -555,13 +602,13 @@ export function KineticsModule({
                     {sim.t90Days <= params.horizonDays && (
                       <ReferenceLine
                         x={Number(sim.t90Days.toFixed(2))}
-                        stroke="#A3E635"
+                        stroke={colors.marker}
                         strokeDasharray="3 3"
-                        strokeWidth={1.2}
+                        strokeWidth={strokeWidth(1.3)}
                         label={{
                           value: `t₉₀ = ${sim.t90Days.toFixed(1).replace('.', ',')} j`,
                           position: 'top',
-                          fill: '#A3E635',
+                          fill: colors.marker,
                           fontSize: 10,
                           fontFamily: 'JetBrains Mono, monospace',
                         }}
@@ -571,8 +618,8 @@ export function KineticsModule({
                       type="monotone"
                       dataKey={refDataKey}
                       name="Réf. 25 °C"
-                      stroke="#7A948B"
-                      strokeWidth={1.75}
+                      stroke={colors.secondary}
+                      strokeWidth={strokeWidth(1.75)}
                       strokeDasharray="5 4"
                       dot={false}
                       isAnimationActive={false}
@@ -581,11 +628,11 @@ export function KineticsModule({
                       type="monotone"
                       dataKey={currentDataKey}
                       name={`Essai ${params.temperatureC} °C`}
-                      stroke="#2DD4BF"
-                      strokeWidth={2.5}
+                      stroke={colors.primary}
+                      strokeWidth={strokeWidth(2.5)}
                       fill="url(#kineticsConcFill)"
                       dot={false}
-                      activeDot={{ r: 4.5, fill: '#2DD4BF', stroke: '#0A120F', strokeWidth: 1.5 }}
+                      activeDot={{ r: 4.5, fill: colors.primary, stroke: '#0A120F', strokeWidth: 1.5 }}
                       isAnimationActive={false}
                     />
                   </ComposedChart>

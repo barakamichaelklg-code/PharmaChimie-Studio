@@ -30,6 +30,8 @@ async function startServer() {
   // Baseline HTTP security headers (safe inside iframe preview & Google OAuth popups)
   app.use((_req, res, next) => {
     res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('X-DNS-Prefetch-Control', 'off');
+    res.setHeader('X-Permitted-Cross-Domain-Policies', 'none');
     res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
     res.setHeader('Permissions-Policy', 'geolocation=(), microphone=(), camera=()');
     res.setHeader('Cross-Origin-Opener-Policy', 'same-origin-allow-popups');
@@ -138,7 +140,7 @@ async function startServer() {
   });
 
   // Verify existing Bearer token
-  app.post('/api/admin/verify', (req, res) => {
+  app.post('/api/admin/verify', rateLimitAuth, (req, res) => {
     const verified = adminSecurity.verifyToken(req.headers.authorization);
     if (!verified.valid || !verified.payload) {
       res.status(401).json({ valid: false });
@@ -172,6 +174,14 @@ async function startServer() {
 
   // Mount Vite middleware in dev, or serve static dist in production
   if (process.env.NODE_ENV !== 'production') {
+    const BLOCKED_DEV_PATHS = /^\/(\.env.*|firestore\.rules|firebase-blueprint\.json|security_spec\.md|walkthrough\.md|server\.ts)$/i;
+    app.use((req, res, next) => {
+      if (BLOCKED_DEV_PATHS.test(req.path)) {
+        res.status(404).end();
+        return;
+      }
+      next();
+    });
     const vite = await createViteServer({
       server: { middlewareMode: true },
       appType: 'spa',
