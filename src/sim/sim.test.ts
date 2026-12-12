@@ -69,6 +69,7 @@ import {
   getUvVisBandInfo,
   UV_PHARMA_PRESETS,
 } from './analyticalInstrumental';
+import { createAdminSecurityController } from '../server/adminSecurity';
 
 test('titration solver yields pH ~ pKa at half-equivalence for weak acid', () => {
   const aspirin = getMoleculeById('aspirin');
@@ -296,8 +297,6 @@ test('purity assay computes active ingredient mass, purity %, and compliance', (
   );
   assert.ok(Math.abs(curve.currentPh - 4.17) < 0.08);
 });
-
-import { createAdminSecurityController } from '../server/adminSecurity';
 
 test('admin security supports first-run scrypt claim, claim locking, and HMAC token verification', () => {
   const ctrl = createAdminSecurityController({
@@ -1086,4 +1085,128 @@ test('UV-Visible 200-800 nm spectral sweep, complementary visible bands, and bid
   const lastPt = curve[curve.length - 1];
   assert.ok(lastPt.apparentAbsorbance < lastPt.idealAbsorbance);
 });
+
+test('multi-user admin security isolates lockout per IP and revokes jti on logout', () => {
+  const ctrl = createAdminSecurityController({
+    getEnvCode: () => 'TestAdminCode!2026',
+    sessionSecret: 'test-session-secret-minimum-32-chars',
+  });
+
+  const now = 1_700_000_000_000;
+  for (let i = 0; i < 5; i++) {
+    const fail = ctrl.loginWithCode('wrong-guess', now + i * 100, '203.0.113.10');
+    assert.equal(fail.ok, false);
+    assert.equal(fail.status, 401);
+  }
+
+  // IP A is locked out on 6th attempt
+  const locked = ctrl.loginWithCode('TestAdminCode!2026', now + 600, '203.0.113.10');
+  assert.equal(locked.ok, false);
+  assert.equal(locked.status, 429);
+
+  // Different user/IP B is NOT locked out and gets a valid token
+  const okB = ctrl.loginWithCode('TestAdminCode!2026', now + 700, '198.51.100.42');
+  assert.equal(okB.ok, true);
+  assert.equal(okB.status, 200);
+  assert.ok(okB.token);
+
+  const authHeader = `Bearer ${okB.token}`;
+  const verifiedBefore = ctrl.verifyToken(authHeader, now + 800);
+  assert.equal(verifiedBefore.valid, true);
+  assert.ok(verifiedBefore.payload?.jti);
+
+  // Revoking on logout invalidates subsequent uses of that jti
+  assert.equal(ctrl.revokeToken(authHeader, now + 900), true);
+  const verifiedAfter = ctrl.verifyToken(authHeader, now + 1000);
+  assert.equal(verifiedAfter.valid, false);
+});
+
+test('all 9 simulation modules are preserved across validation, sheets parsing, and notebook builder', () => {
+  const allModules = [
+    'titration',
+    'purity',
+    'solutions',
+    'instrumental',
+    'galenic',
+    'pk',
+    'kinetics',
+    'formulation',
+    'biochemistry',
+  ] as const;
+
+  for (const mod of allModules) {
+    const entry = buildNotebookEntryFromState({
+      activeView: mod,
+      galenicInput: createDefaultGalenicInput('cream_he_cetomacrogol'),
+      solutionInput: createDefaultSolutionInput('sol_naoh_01m'),
+      instrumentalInput: createDefaultInstrumentalInput('hplc_gc'),
+      biochemistryInput: createDefaultBiochemistryInput('enzymology'),
+      customDrugs: [],
+      selectedPurityDrugId: 'aspirin',
+      assayInput: {
+        sampleWeighedMg: 500,
+        titrantConcMolL: 0.1,
+        equivalenceVolMl: 27.6,
+        dilutionFactor: 1,
+        stoichRatio: 1,
+      },
+      pkParams: {
+        drugId: 'amoxicillin',
+        route: 'oral',
+        doseMg: 500,
+        multiDose: true,
+        intervalH: 8,
+        durationH: 48,
+        bioavailability: 0.85,
+        ka: 1.5,
+        vd: 20,
+        clearance: 10,
+        renalFunctionPct: 100,
+        cme: 2,
+        cmt: 40,
+      },
+      kineticsParams: {
+        presetId: 'amox_susp',
+        order: 1,
+        temperatureC: 25,
+        ph: 6,
+        c0: 25,
+        eaKjMol: 70,
+        horizonDays: 30,
+        specThresholdPct: 90,
+      },
+      formulationMol: FORMULATION_PRESETS[0],
+      titrationParams: {
+        moleculeId: 'aspirin',
+        analyteConc: 0.1,
+        analyteVol: 20,
+        titrantConc: 0.1,
+        titrantVolAdded: 10,
+        maxTitrantVol: 40,
+        temperatureC: 25,
+        indicatorId: 'phenolphthalein',
+      },
+      customTitrationMolecules: [],
+      titrationSim: computeTitrationCurve({
+        moleculeId: 'aspirin',
+        analyteConc: 0.1,
+        analyteVol: 20,
+        titrantConc: 0.1,
+        titrantVolAdded: 10,
+        maxTitrantVol: 40,
+        temperatureC: 25,
+        indicatorId: 'phenolphthalein',
+      }),
+    });
+    assert.equal(entry.module, mod);
+
+    const sanitized = sanitizeExperimentPayload('user-123', entry);
+    assert.equal(sanitized.module, mod);
+
+    const rows = notebookEntriesToSheetRows([entry]);
+    const parsed = parseSheetRowsToNotebookEntries(rows);
+    assert.equal(parsed[0].module, mod);
+  }
+});
+
 
