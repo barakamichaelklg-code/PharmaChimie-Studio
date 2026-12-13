@@ -17,21 +17,30 @@ const PLACEHOLDER_VALUES = new Set([
   'REPLACE_ME',
 ]);
 
-function pickString(
-  envVal: unknown,
-  localVal: unknown
+const FIELD_VALIDATORS: Partial<Record<keyof FirebaseAppConfig, RegExp>> = {
+  apiKey: /^AIza[0-9A-Za-z_-]{20,}$/,
+  projectId: /^[a-z][a-z0-9-]{2,62}$/,
+  authDomain: /^[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/,
+  appId: /^[0-9]+:[0-9]+:(web|ios|android):[a-zA-Z0-9]+$/,
+  firestoreDatabaseId: /^(\(default\)|[a-z][a-z0-9-]{2,127})$/,
+  storageBucket: /^[a-zA-Z0-9._-]+$/,
+  messagingSenderId: /^[0-9]+$/,
+  oAuthClientId: /^[0-9]+-[a-zA-Z0-9_-]+\.apps\.googleusercontent\.com$/,
+  measurementId: /^G-[A-Z0-9]+$/,
+};
+
+function pickValidatedString(
+  field: keyof FirebaseAppConfig,
+  primaryVal: unknown,
+  fallbackVal: unknown
 ): string {
-  if (typeof envVal === 'string') {
-    const trimmed = envVal.trim();
-    if (trimmed.length > 0 && !PLACEHOLDER_VALUES.has(trimmed)) {
-      return trimmed;
-    }
-  }
-  if (typeof localVal === 'string') {
-    const trimmed = localVal.trim();
-    if (trimmed.length > 0 && !PLACEHOLDER_VALUES.has(trimmed)) {
-      return trimmed;
-    }
+  const validator = FIELD_VALIDATORS[field];
+  for (const candidate of [primaryVal, fallbackVal]) {
+    if (typeof candidate !== 'string') continue;
+    const trimmed = candidate.trim();
+    if (!trimmed || PLACEHOLDER_VALUES.has(trimmed)) continue;
+    if (validator && !validator.test(trimmed)) continue;
+    return trimmed;
   }
   return '';
 }
@@ -43,29 +52,46 @@ export function resolveFirebaseConfig(options: {
   const env = options.env ?? {};
   const local = options.localConfig ?? {};
 
-  const projectId = pickString(env.VITE_FIREBASE_PROJECT_ID, local.projectId);
-  const appId = pickString(env.VITE_FIREBASE_APP_ID, local.appId);
-  const apiKey = pickString(env.VITE_FIREBASE_API_KEY, local.apiKey);
-  const authDomain = pickString(env.VITE_FIREBASE_AUTH_DOMAIN, local.authDomain);
-  const firestoreDatabaseId = pickString(
-    env.VITE_FIREBASE_FIRESTORE_DATABASE_ID,
-    local.firestoreDatabaseId
+  // Prefer provisioned local firebase-applet-config.json when present; fall back to
+  // validated VITE_FIREBASE_* environment variables when building without the local file.
+  const projectId = pickValidatedString('projectId', local.projectId, env.VITE_FIREBASE_PROJECT_ID);
+  const appId = pickValidatedString('appId', local.appId, env.VITE_FIREBASE_APP_ID);
+  const apiKey = pickValidatedString('apiKey', local.apiKey, env.VITE_FIREBASE_API_KEY);
+  const authDomain = pickValidatedString('authDomain', local.authDomain, env.VITE_FIREBASE_AUTH_DOMAIN);
+  const firestoreDatabaseId = pickValidatedString(
+    'firestoreDatabaseId',
+    local.firestoreDatabaseId,
+    env.VITE_FIREBASE_FIRESTORE_DATABASE_ID
   );
-  const storageBucket = pickString(env.VITE_FIREBASE_STORAGE_BUCKET, local.storageBucket);
-  const messagingSenderId = pickString(
-    env.VITE_FIREBASE_MESSAGING_SENDER_ID,
-    local.messagingSenderId
+  const storageBucket = pickValidatedString(
+    'storageBucket',
+    local.storageBucket,
+    env.VITE_FIREBASE_STORAGE_BUCKET
   );
-  const measurementId = pickString(env.VITE_FIREBASE_MEASUREMENT_ID, local.measurementId);
-  const oAuthClientId = pickString(env.VITE_FIREBASE_OAUTH_CLIENT_ID, local.oAuthClientId);
-  const recaptchaSiteKey = pickString(
-    env.VITE_FIREBASE_RECAPTCHA_SITE_KEY,
-    local.recaptchaSiteKey
+  const messagingSenderId = pickValidatedString(
+    'messagingSenderId',
+    local.messagingSenderId,
+    env.VITE_FIREBASE_MESSAGING_SENDER_ID
+  );
+  const measurementId = pickValidatedString(
+    'measurementId',
+    local.measurementId,
+    env.VITE_FIREBASE_MEASUREMENT_ID
+  );
+  const oAuthClientId = pickValidatedString(
+    'oAuthClientId',
+    local.oAuthClientId,
+    env.VITE_FIREBASE_OAUTH_CLIENT_ID
+  );
+  const recaptchaSiteKey = pickValidatedString(
+    'recaptchaSiteKey',
+    local.recaptchaSiteKey,
+    env.VITE_FIREBASE_RECAPTCHA_SITE_KEY
   );
 
   if (!apiKey || !authDomain || !projectId || !appId) {
     throw new Error(
-      'Configuration Firebase manquante. Définissez les variables VITE_FIREBASE_* ou créez un fichier local firebase-applet-config.json (non suivi par Git).'
+      'Configuration Firebase manquante ou invalide. Vérifiez firebase-applet-config.json ou vos variables VITE_FIREBASE_*.'
     );
   }
 

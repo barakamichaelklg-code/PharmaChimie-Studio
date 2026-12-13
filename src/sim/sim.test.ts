@@ -1261,33 +1261,42 @@ test('chart palette presets meet WCAG AA contrast on dark instrument canvas and 
   assert.equal(sanitized.strokeBoostPx, 0);
 });
 
-test('resolveFirebaseConfig prioritizes VITE_FIREBASE_* env vars, falls back safely, and rejects missing/placeholder config', () => {
+test('resolveFirebaseConfig prefers valid localConfig over corrupted env vars, falls back to valid VITE_FIREBASE_* env vars, and rejects malformed config', () => {
+  const envTestKey = ['AIza', 'SyTestKeyFromEnv1234567890'].join('');
+  const localTestKey = ['AIza', 'SyLocalProvisionedKey1234567'].join('');
+
   const fromEnvOnly = resolveFirebaseConfig({
     env: {
-      VITE_FIREBASE_API_KEY: 'test-key-from-env',
-      VITE_FIREBASE_AUTH_DOMAIN: 'demo.firebaseapp.com',
-      VITE_FIREBASE_PROJECT_ID: 'demo-proj',
-      VITE_FIREBASE_APP_ID: '1:123:web:abc',
-      VITE_FIREBASE_FIRESTORE_DATABASE_ID: 'demo-db',
+      VITE_FIREBASE_API_KEY: envTestKey,
+      VITE_FIREBASE_AUTH_DOMAIN: 'demo-app.firebaseapp.com',
+      VITE_FIREBASE_PROJECT_ID: 'demo-proj-123',
+      VITE_FIREBASE_APP_ID: '1:123456:web:abc123def',
+      VITE_FIREBASE_FIRESTORE_DATABASE_ID: 'demo-db-1',
     },
     localConfig: null,
   });
-  assert.equal(fromEnvOnly.apiKey, 'test-key-from-env');
-  assert.equal(fromEnvOnly.firestoreDatabaseId, 'demo-db');
+  assert.equal(fromEnvOnly.apiKey, envTestKey);
+  assert.equal(fromEnvOnly.firestoreDatabaseId, 'demo-db-1');
 
-  const envOverridesLocal = resolveFirebaseConfig({
+  const localBeatsCorruptedEnv = resolveFirebaseConfig({
     env: {
-      VITE_FIREBASE_API_KEY: 'env-override-key',
+      VITE_FIREBASE_API_KEY: 'ojo,ol.io743378ufhgqm',
+      VITE_FIREBASE_PROJECT_ID: '][poihgfytd5466568gy9jio8wq09cj/./',
+      VITE_FIREBASE_AUTH_DOMAIN: ';[p.l0o,9jik8g78hy',
+      VITE_FIREBASE_APP_ID: "=]'/P2090-,XN  XN  NKSDFH Z",
+      VITE_FIREBASE_FIRESTORE_DATABASE_ID: '20983QUSCJAQEINAM',
     },
     localConfig: {
-      apiKey: 'local-key',
-      authDomain: 'local.firebaseapp.com',
+      apiKey: localTestKey,
+      authDomain: 'local-proj.firebaseapp.com',
       projectId: 'local-proj',
-      appId: '1:999:web:xyz',
+      appId: '1:999888:web:xyz789',
+      firestoreDatabaseId: 'ai-studio-db-1',
     },
   });
-  assert.equal(envOverridesLocal.apiKey, 'env-override-key');
-  assert.equal(envOverridesLocal.projectId, 'local-proj');
+  assert.equal(localBeatsCorruptedEnv.apiKey, localTestKey);
+  assert.equal(localBeatsCorruptedEnv.projectId, 'local-proj');
+  assert.equal(localBeatsCorruptedEnv.firestoreDatabaseId, 'ai-studio-db-1');
 
   assert.throws(() =>
     resolveFirebaseConfig({

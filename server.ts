@@ -176,7 +176,10 @@ async function startServer() {
   if (process.env.NODE_ENV !== 'production') {
     const BLOCKED_DEV_PATHS = /^\/(\.env.*|firestore\.rules|firebase-blueprint\.json|security_spec\.md|walkthrough\.md|server\.ts)$/i;
     app.use((req, res, next) => {
-      if (BLOCKED_DEV_PATHS.test(req.path)) {
+      if (
+        BLOCKED_DEV_PATHS.test(req.path) ||
+        (req.path.toLowerCase() === '/firebase-applet-config.json' && !('import' in req.query))
+      ) {
         res.status(404).end();
         return;
       }
