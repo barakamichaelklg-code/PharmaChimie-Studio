@@ -8,12 +8,34 @@ export interface AdminSessionInfo {
   mode: AdminConfigMode;
 }
 
-export async function fetchAdminStatus(): Promise<{ mode: AdminConfigMode }> {
+const STATIC_HOSTING_ERROR =
+  'Le portail Administrateur nécessite le serveur Node.js (indisponible sur l’hébergement statique GitHub Pages). Utilisez « Accès Chercheur » avec Google.';
+
+async function parseJsonSafe<T>(res: Response): Promise<T | null> {
+  const contentType = res.headers.get('content-type') ?? '';
+  if (!contentType.toLowerCase().includes('application/json')) {
+    return null;
+  }
+  try {
+    return (await res.json()) as T;
+  } catch {
+    return null;
+  }
+}
+
+export async function fetchAdminStatus(): Promise<{
+  mode: AdminConfigMode;
+  backendAvailable: boolean;
+}> {
   const res = await fetch('/api/admin/status');
   if (!res.ok) {
-    throw new Error('Impossible de vérifier le statut Administrateur.');
+    return { mode: 'claimed', backendAvailable: false };
   }
-  return (await res.json()) as { mode: AdminConfigMode };
+  const data = await parseJsonSafe<{ mode?: AdminConfigMode }>(res);
+  if (!data?.mode) {
+    return { mode: 'claimed', backendAvailable: false };
+  }
+  return { mode: data.mode, backendAvailable: true };
 }
 
 export async function claimAdminPasscode(code: string): Promise<AdminSessionInfo> {
@@ -22,12 +44,15 @@ export async function claimAdminPasscode(code: string): Promise<AdminSessionInfo
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ code }),
   });
-  const data = (await res.json()) as {
+  const data = await parseJsonSafe<{
     token?: string;
     expiresAt?: number;
     mode?: AdminConfigMode;
     error?: string;
-  };
+  }>(res);
+  if (!data) {
+    throw new Error(STATIC_HOSTING_ERROR);
+  }
   if (!res.ok || !data.token || !data.expiresAt) {
     throw new Error(data.error || 'Échec de l’initialisation du code Administrateur.');
   }
@@ -44,12 +69,15 @@ export async function loginAdminPasscode(code: string): Promise<AdminSessionInfo
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ code }),
   });
-  const data = (await res.json()) as {
+  const data = await parseJsonSafe<{
     token?: string;
     expiresAt?: number;
     mode?: AdminConfigMode;
     error?: string;
-  };
+  }>(res);
+  if (!data) {
+    throw new Error(STATIC_HOSTING_ERROR);
+  }
   if (!res.ok || !data.token || !data.expiresAt) {
     throw new Error(data.error || 'Code Administrateur incorrect.');
   }
@@ -76,7 +104,10 @@ export async function fetchPublicAppConfig(): Promise<AppControlConfig> {
   if (!res.ok) {
     throw new Error('Impossible de charger la configuration du laboratoire.');
   }
-  const data = (await res.json()) as { config: AppControlConfig };
+  const data = await parseJsonSafe<{ config?: AppControlConfig }>(res);
+  if (!data?.config) {
+    throw new Error('Configuration serveur indisponible.');
+  }
   return data.config;
 }
 
@@ -92,11 +123,14 @@ export async function updateAdminAppConfig(
     },
     body: JSON.stringify(payload),
   });
-  const data = (await res.json()) as {
+  const data = await parseJsonSafe<{
     config?: AppControlConfig;
     audit?: AdminAuditEntry[];
     error?: string;
-  };
+  }>(res);
+  if (!data) {
+    throw new Error(STATIC_HOSTING_ERROR);
+  }
   if (!res.ok || !data.config) {
     throw new Error(data.error || 'Impossible de mettre à jour les paramètres Administrateur.');
   }
@@ -112,7 +146,10 @@ export async function fetchAdminAuditLog(token: string): Promise<AdminAuditEntry
       Authorization: `Bearer ${token}`,
     },
   });
-  const data = (await res.json()) as { audit?: AdminAuditEntry[]; error?: string };
+  const data = await parseJsonSafe<{ audit?: AdminAuditEntry[]; error?: string }>(res);
+  if (!data) {
+    throw new Error(STATIC_HOSTING_ERROR);
+  }
   if (!res.ok) {
     throw new Error(data.error || 'Session Administrateur expirée.');
   }

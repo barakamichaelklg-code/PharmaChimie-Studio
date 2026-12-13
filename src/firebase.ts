@@ -1,5 +1,6 @@
 import { initializeApp } from 'firebase/app';
 import {
+  type Auth,
   getAuth,
   GoogleAuthProvider,
   onAuthStateChanged,
@@ -7,7 +8,7 @@ import {
   signInWithPopup,
   User,
 } from 'firebase/auth';
-import { doc, getDocFromServer, getFirestore } from 'firebase/firestore';
+import { doc, type Firestore, getDocFromServer, getFirestore } from 'firebase/firestore';
 import {
   type FirebaseAppConfig,
   resolveFirebaseConfig,
@@ -20,16 +21,28 @@ const localConfigModules = import.meta.glob<{ default: Partial<FirebaseAppConfig
 const localFirebaseConfig =
   localConfigModules['../firebase-applet-config.json']?.default ?? null;
 
-const firebaseConfig = resolveFirebaseConfig({
-  env: import.meta.env as Record<string, unknown>,
-  localConfig: localFirebaseConfig,
-});
+let firebaseInitError: string | null = null;
+let dbInstance: Firestore | null = null;
+let authInstance: Auth | null = null;
 
-const app = initializeApp(firebaseConfig);
-export const db = firebaseConfig.firestoreDatabaseId
-  ? getFirestore(app, firebaseConfig.firestoreDatabaseId)
-  : getFirestore(app);
-export const auth = getAuth(app);
+try {
+  const firebaseConfig = resolveFirebaseConfig({
+    env: import.meta.env as Record<string, unknown>,
+    localConfig: localFirebaseConfig,
+  });
+  const app = initializeApp(firebaseConfig);
+  dbInstance = firebaseConfig.firestoreDatabaseId
+    ? getFirestore(app, firebaseConfig.firestoreDatabaseId)
+    : getFirestore(app);
+  authInstance = getAuth(app);
+} catch (err) {
+  firebaseInitError =
+    err instanceof Error ? err.message : 'Configuration Firebase manquante ou invalide.';
+}
+
+export { firebaseInitError };
+export const db = dbInstance as Firestore;
+export const auth = authInstance as Auth;
 
 export const SCOPES = [
   'https://www.googleapis.com/auth/drive',
@@ -163,8 +176,9 @@ export function formatFirebaseAuthError(error: unknown): {
 }
 
 async function testConnection() {
+  if (!dbInstance) return;
   try {
-    await getDocFromServer(doc(db, 'test', 'connection'));
+    await getDocFromServer(doc(dbInstance, 'test', 'connection'));
   } catch (error) {
     if (error instanceof Error && error.message.includes('the client is offline')) {
       console.error('Please check your Firebase configuration.');

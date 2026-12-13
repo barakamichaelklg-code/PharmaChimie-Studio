@@ -1,3 +1,5 @@
+import { withBaseUrl } from '../utils/assetUrl';
+
 export type InstrumentalTopicId =
   | 'hplc_gc'
   | 'tlc'
@@ -18,56 +20,56 @@ export const CHEMISTRY_SYLLABUS_DOCS: SyllabusPdfDoc[] = [
     id: 'sep_chap1_2',
     title: 'Analyse Instrumentale — Séparation Chap. 1 & 2 (2026)',
     subtitle: 'Théorie chromatographique, CLHP, Purnell, série éluotrope',
-    url: '/assets/aistudio/Cours_d_analyse_instrumentale_2026_Separation_partie_Chap_1_et_2_3e7c964a.pdf',
+    url: withBaseUrl('assets/aistudio/Cours_d_analyse_instrumentale_2026_Separation_partie_Chap_1_et_2_3e7c964a.pdf'),
     topic: 'hplc_gc',
   },
   {
     id: 'instr_slides_cpg',
     title: 'Cours d’Analyse Instrumentale (Slides Bac 3 Pharmacie)',
     subtitle: 'CLHP, CPG complète (gaz vecteurs, 6 détecteurs, squalane) & trans-anéthole',
-    url: '/assets/aistudio/Cours_d_analyse_instrumentale_51ac999f.pdf',
+    url: withBaseUrl('assets/aistudio/Cours_d_analyse_instrumentale_51ac999f.pdf'),
     topic: 'hplc_gc',
   },
   {
     id: 'instr_24_25',
     title: 'Cours d’Analyse Instrumentale 2024–2025',
     subtitle: 'Dr. Murhula — CLHP, Ex 1.1 / 1.2, CPG & Planaire',
-    url: '/assets/aistudio/Cours_d_analyse_instrumentale_24-25_03765075.pdf',
+    url: withBaseUrl('assets/aistudio/Cours_d_analyse_instrumentale_24-25_03765075.pdf'),
     topic: 'hplc_gc',
   },
   {
     id: 'tlc_planaire',
     title: 'Chromatographie Planaire (CCM / TLC)',
     subtitle: 'Rf, k, N, H, résolution R, Ex 5.1 & 5.2 stéroïdes RP-18',
-    url: '/assets/aistudio/Chromatologie_Planaire_043b22ad.pdf',
+    url: withBaseUrl('assets/aistudio/Chromatologie_Planaire_043b22ad.pdf'),
     topic: 'tlc',
   },
   {
     id: 'ion_chrom',
     title: 'Chromatographie Ionique (CEI)',
     subtitle: 'Loi de Kohlrausch Λ°, suppresseur d’ions & Ex 4.2 sel de régime',
-    url: '/assets/aistudio/Chromatologie_Ionique_b4394250.pdf',
+    url: withBaseUrl('assets/aistudio/Chromatologie_Ionique_b4394250.pdf'),
     topic: 'ion_calib',
   },
   {
     id: 'capillary_ep',
     title: 'Électrophorèse Capillaire (EC)',
     subtitle: 'Flux électroosmotique, CZE/MEKC/CGE/CIEF & étalon interne',
-    url: '/assets/aistudio/ELECTROPHORESE_CAPILLAIRE__73cd3a2d.pdf',
+    url: withBaseUrl('assets/aistudio/ELECTROPHORESE_CAPILLAIRE__73cd3a2d.pdf'),
     topic: 'capillary_ep',
   },
   {
     id: 'spectro_2026',
     title: 'Méthodes Spectroscopiques Instrumentales (2026)',
     subtitle: 'Dr. Ombeni — UV-Vis, Beer-Lambert, SAA/ICP, FTIR & dosages',
-    url: '/assets/aistudio/2026_CHAN2_Partim_M_thodes_Spectroscopiques_Instrumentales_COMPILEE_7caa9eb6.pdf',
+    url: withBaseUrl('assets/aistudio/2026_CHAN2_Partim_M_thodes_Spectroscopiques_Instrumentales_COMPILEE_7caa9eb6.pdf'),
     topic: 'spectroscopy',
   },
   {
     id: 'chan_ii_24_25',
     title: 'CHAN II Compilé 2024–2025 (UOB)',
     subtitle: 'UV-Vis, SAA, spectroscopies moléculaires & exercices pharmaceutiques',
-    url: '/assets/aistudio/2024_2025_CHAN_II-Compile_e_102453_9ed9f602.pdf',
+    url: withBaseUrl('assets/aistudio/2024_2025_CHAN_II-Compile_e_102453_9ed9f602.pdf'),
     topic: 'spectroscopy',
   },
 ];

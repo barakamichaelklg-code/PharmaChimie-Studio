@@ -29,6 +29,7 @@ import { ChartPaletteProvider } from './context/ChartPaletteContext';
 import {
   authorizeGoogleWorkspace,
   clearAccessToken,
+  firebaseInitError,
   googleSignIn,
   initAuth,
   logout,
@@ -236,6 +237,10 @@ export default function App() {
 
   // Firebase auth lifecycle
   useEffect(() => {
+    if (firebaseInitError) {
+      setAuthReady(true);
+      return;
+    }
     const unsub = initAuth(
       (signedUser, token) => {
         setUser(signedUser);
@@ -603,6 +608,36 @@ export default function App() {
     );
     handleSelectView('purity');
   };
+
+  if (firebaseInitError) {
+    return (
+      <div className="min-h-screen bg-[#060908] text-[#F1F7F4] flex items-center justify-center p-6">
+        <div className="max-w-lg w-full bg-[#111C18] border border-[#1F322B] rounded-2xl p-6 space-y-4">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-xl bg-[#16B384]/20 border border-[#16B384]/40 text-[#2DD4BF] flex items-center justify-center shrink-0">
+              <FlaskConical className="w-5 h-5" aria-hidden={true} />
+            </div>
+            <div>
+              <h1 className="text-base font-display font-bold text-[#F1F7F4]">
+                Configuration Firebase requise
+              </h1>
+              <p className="text-xs text-[#8FA89F]">PharmaChimie Studio</p>
+            </div>
+          </div>
+          <p className="text-xs text-[#B8CCC4] leading-relaxed">{firebaseInitError}</p>
+          <p className="text-[11px] text-[#8FA89F] leading-relaxed">
+            Pour un déploiement GitHub Pages, renseignez vos secrets{' '}
+            <code className="font-mono text-[#2DD4BF]">VITE_FIREBASE_API_KEY</code>,{' '}
+            <code className="font-mono text-[#2DD4BF]">VITE_FIREBASE_AUTH_DOMAIN</code>,{' '}
+            <code className="font-mono text-[#2DD4BF]">VITE_FIREBASE_PROJECT_ID</code>,{' '}
+            <code className="font-mono text-[#2DD4BF]">VITE_FIREBASE_APP_ID</code> et{' '}
+            <code className="font-mono text-[#2DD4BF]">VITE_FIREBASE_FIRESTORE_DATABASE_ID</code>{' '}
+            dans les paramètres GitHub Secrets du dépôt, puis relancez le workflow.
+          </p>
+        </div>
+      </div>
+    );
+  }
 
   // Strict Auth Loading Gate
   if (!authReady) {

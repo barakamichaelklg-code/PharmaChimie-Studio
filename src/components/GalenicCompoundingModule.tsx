@@ -35,6 +35,7 @@ import {
   type OvulePharmacopeiaCode,
   PHARMACOPEIA_CONSERVATION_TEMPS,
 } from '../sim/galenic';
+import { withBaseUrl } from '../utils/assetUrl';
 import { CustomCompoundModal } from './CustomCompoundModal';
 import { RadialKpiCard } from './RadialKpiCard';
 
@@ -318,7 +319,7 @@ export function GalenicCompoundingModule({
         </div>
 
         <a
-          href="/assets/aistudio/condense__de_la_galenique__114830_ae6493ef.pdf"
+          href={withBaseUrl('assets/aistudio/condense__de_la_galenique__114830_ae6493ef.pdf')}
           target="_blank"
           rel="noopener noreferrer"
           className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium text-[#2DD4BF] bg-[#0A120F] border border-[#235C48] hover:border-[#2DD4BF] whitespace-nowrap shrink-0 transition-colors"

@@ -32,6 +32,7 @@ export function LoginPage({
 }: LoginPageProps) {
   const [authTab, setAuthTab] = useState<'user' | 'admin'>('user');
   const [adminMode, setAdminMode] = useState<AdminConfigMode>('claimed');
+  const [adminBackendAvailable, setAdminBackendAvailable] = useState(true);
   const [statusLoading, setStatusLoading] = useState(false);
   const [adminCode, setAdminCode] = useState('');
   const [showCode, setShowCode] = useState(false);
@@ -43,10 +44,13 @@ export function LoginPage({
     setStatusLoading(true);
     fetchAdminStatus()
       .then((res) => {
-        if (active) setAdminMode(res.mode);
+        if (active) {
+          setAdminMode(res.mode);
+          setAdminBackendAvailable(res.backendAvailable);
+        }
       })
       .catch(() => {
-        // Keep safe default if status endpoint is unreachable momentarily
+        if (active) setAdminBackendAvailable(false);
       })
       .finally(() => {
         if (active) setStatusLoading(false);
@@ -240,7 +244,12 @@ export function LoginPage({
                 <div className="rounded-xl bg-[#111C18] border border-[#1F322B] p-3.5 flex items-start gap-2.5 text-left">
                   <Lock className="w-4 h-4 text-[#2DD4BF] shrink-0 mt-0.5" aria-hidden={true} />
                   <div className="text-[11px] text-[#B8CCC4] leading-relaxed">
-                    {adminMode === 'unclaimed' ? (
+                    {!adminBackendAvailable ? (
+                      <>
+                        <strong className="text-[#F1F7F4] font-semibold">Hébergement statique (GitHub Pages) :</strong>{' '}
+                        la console Admin serveur nécessite le serveur Node.js. Connectez-vous via « Accès Chercheur » avec Google pour utiliser toutes les simulations et Firestore.
+                      </>
+                    ) : adminMode === 'unclaimed' ? (
                       <>
                         <strong className="text-[#F1F7F4] font-semibold">Première activation Admin :</strong>{' '}
                         saisissez votre code Administrateur pour le chiffrer côté serveur et ouvrir la console de contrôle.
